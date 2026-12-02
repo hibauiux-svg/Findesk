@@ -1,0 +1,20 @@
+/* Desktop layout refinement: keep the form a comfortable width and centre it
+   in the space beside the blue panel, instead of stretching edge to edge. */
+.onb-main {
+  display: flex;
+  flex-direction: column;
+  padding: 56px 56px 32px 8px;
+}
+.onb-content {
+  width: 100%;
+  max-width: 760px;
+  margin: auto; /* centres horizontally and vertically; collapses to 0 when the page is full */
+}
+.onb-content > .title:first-child { margin-top: 0; }
+.form-compact .field,
+.form-compact .grid-2 .field { margin-bottom: 30px; }
+
+@media (max-width: 899px) {
+  .onb-main { display: block; padding: 20px 16px 40px; }
+  .onb-content { max-width: none; margin: 0; }
+}
