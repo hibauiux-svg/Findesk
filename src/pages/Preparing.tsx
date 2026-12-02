@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Logo } from '../components/Icons'
+import FitStage from '../components/FitStage'
 
 const STAGES = ['Creating your workspace', 'Setting up your ledgers', 'Applying your role and permissions', 'Getting your dashboard ready']
 
@@ -26,6 +27,7 @@ export default function Preparing() {
   const c = 2 * Math.PI * r
 
   return (
+    <FitStage>
     <div className="preparing">
       <div className="preparing-logo">
         <Logo />
@@ -56,5 +58,6 @@ export default function Preparing() {
         </span>
       </div>
     </div>
+    </FitStage>
   )
 }

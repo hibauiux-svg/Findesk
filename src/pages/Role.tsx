@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import OnboardingLayout, { ADMIN_STEPS } from '../components/OnboardingLayout'
+import Button from '../components/Button'
 import { Briefcase, Check, DocRupee, Wallet } from '../components/Icons'
 import { useStore, type Role as RoleT } from '../store'
 
@@ -13,50 +14,65 @@ const ROLES: { id: RoleT; desc: string; icon: ReactNode }[] = [
 export default function Role() {
   const nav = useNavigate()
   const { state, update } = useStore()
-  const [role, setRole] = useState<RoleT | null>(state.role)
+  const [role, setRole] = useState<RoleT | null>(state.role && ROLES.some((r) => r.id === state.role) ? state.role : null)
+  const [busy, setBusy] = useState(false)
+  const refs = useRef<(HTMLButtonElement | null)[]>([])
+
+  function onKey(e: KeyboardEvent) {
+    if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(e.key)) return
+    e.preventDefault()
+    const i = Math.max(0, ROLES.findIndex((r) => r.id === role))
+    const next = (i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : ROLES.length - 1)) % ROLES.length
+    setRole(ROLES[next].id)
+    refs.current[next]?.focus()
+  }
+
+  function save() {
+    if (!role) return
+    setBusy(true)
+    update({ role })
+    setTimeout(() => nav('/onboarding/organization'), 600)
+  }
 
   return (
     <OnboardingLayout steps={ADMIN_STEPS} current={1} onSkip={() => nav('/onboarding/organization')}>
       <h2 className="title">What’s your role?</h2>
       <p className="subtitle narrow">We’ll tailor your setup, shortcuts and reports to how you work.</p>
-      <div className="role-list" role="radiogroup" aria-label="Your role">
-        {ROLES.map((r) => {
+      <div className="role-list" role="radiogroup" aria-label="Your role" onKeyDown={onKey}>
+        {ROLES.map((r, i) => {
           const selected = role === r.id
           return (
             <button
               key={r.id}
+              ref={(el) => {
+                refs.current[i] = el
+              }}
               type="button"
               role="radio"
               aria-checked={selected}
+              tabIndex={selected || (!role && i === 0) ? 0 : -1}
               className={`role-card${selected ? ' selected' : ''}`}
+              style={{ animationDelay: `${80 + i * 70}ms` }}
               onClick={() => setRole(r.id)}
+              onDoubleClick={save}
             >
               <span className="role-icon">{r.icon}</span>
               <span className="role-text">
                 <strong>{r.id}</strong>
                 <span>{r.desc}</span>
               </span>
-              {selected && (
-                <span className="role-check">
-                  <Check size={14} />
-                </span>
-              )}
+              <span className={`role-check${selected ? ' on' : ''}`} aria-hidden="true">
+                {selected && <Check size={13} />}
+              </span>
             </button>
           )
         })}
       </div>
       <div className="actions">
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={!role}
-          onClick={() => {
-            update({ role })
-            nav('/onboarding/organization')
-          }}
-        >
-          Save Role
-        </button>
+        <span className="actions-hint">{role ? `${role} selected` : 'Choose one to continue'}</span>
+        <Button type="button" className="btn-primary" disabled={!role} loading={busy} onClick={save}>
+          {busy ? 'Saving…' : 'Save Role'}
+        </Button>
       </div>
     </OnboardingLayout>
   )

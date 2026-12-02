@@ -1,5 +1,5 @@
 import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
-import { Chevron } from './Icons'
+import { Check, Chevron } from './Icons'
 
 interface FieldProps {
   label: string
@@ -32,8 +32,23 @@ export function Field({ label, required, error, hint, children }: FieldProps) {
   )
 }
 
-export function TextInput({ invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
-  return <input className={`input${invalid ? ' invalid' : ''}`} aria-invalid={invalid || undefined} {...rest} />
+type InputProps = InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean; valid?: boolean; mono?: boolean }
+
+export function TextInput({ invalid, valid, mono, className = '', ...rest }: InputProps) {
+  return (
+    <div className="input-wrap">
+      <input
+        className={`input${mono ? ' mono' : ''}${valid ? ' has-icon is-valid' : ''}${invalid ? ' invalid' : ''} ${className}`}
+        aria-invalid={invalid || undefined}
+        {...rest}
+      />
+      {valid && (
+        <span className="input-valid" aria-hidden="true">
+          <Check size={13} />
+        </span>
+      )}
+    </div>
+  )
 }
 
 export function PasswordInput({ invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
@@ -57,11 +72,16 @@ export function Select({
   options,
   placeholder,
   invalid,
+  prefilled,
   ...rest
-}: SelectHTMLAttributes<HTMLSelectElement> & { options: string[]; placeholder?: string; invalid?: boolean }) {
+}: SelectHTMLAttributes<HTMLSelectElement> & { options: string[]; placeholder?: string; invalid?: boolean; prefilled?: boolean }) {
   return (
     <div className="select-wrap">
-      <select className={`input select${rest.value ? '' : ' empty'}${invalid ? ' invalid' : ''}`} aria-invalid={invalid || undefined} {...rest}>
+      <select
+        className={`input select${rest.value ? '' : ' empty'}${prefilled ? ' prefilled' : ''}${invalid ? ' invalid' : ''}`}
+        aria-invalid={invalid || undefined}
+        {...rest}
+      >
         {placeholder && (
           <option value="" disabled>
             {placeholder}

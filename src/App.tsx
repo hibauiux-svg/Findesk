@@ -6,6 +6,7 @@ import Organization from './pages/Organization'
 import Team from './pages/Team'
 import Invite from './pages/Invite'
 import Preparing from './pages/Preparing'
+import Joining from './pages/Joining'
 import Dashboard from './pages/Dashboard'
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
       <Route path="/onboarding/team" element={<Team />} />
       <Route path="/invite/:token" element={<Invite />} />
       <Route path="/preparing" element={<Preparing />} />
+      <Route path="/joining" element={<Joining />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="*" element={<Navigate to="/signup" replace />} />
     </Routes>

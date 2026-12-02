@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import OnboardingLayout, { ADMIN_STEPS } from '../components/OnboardingLayout'
 import { Select } from '../components/Field'
+import Button from '../components/Button'
 import { Check, CloseCircle, LinkIcon, Plus, PlusCircle, SlackIcon, Upload } from '../components/Icons'
 import Toast from '../components/Toast'
 import { encodeInvite, isEmail, nameFromEmail, useStore, type Invite } from '../store'
@@ -24,6 +25,9 @@ export default function Team() {
   const [errors, setErrors] = useState<Record<number, string>>({})
   const [toast, setToast] = useState('')
   const [sent, setSent] = useState<{ invite: Invite; link: string }[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [fresh, setFresh] = useState<Set<number>>(new Set())
   const fileRef = useRef<HTMLInputElement>(null)
   const clearToast = useCallback(() => setToast(''), [])
 
@@ -43,14 +47,27 @@ export default function Team() {
     try {
       await navigator.clipboard.writeText(text)
       setToast(msg)
+      return true
     } catch {
       window.prompt('Copy this link', text)
+      return false
     }
+  }
+
+  function addRow() {
+    const r = newRow()
+    setRows((rs) => [...rs, r])
+    setFresh(new Set([r.key]))
+    setTimeout(() => document.querySelector<HTMLInputElement>(`[data-row="${r.key}"]`)?.focus(), 30)
   }
 
   function copyGeneralLink() {
     const link = `${window.location.origin}/invite/${encodeInvite({ org: orgName, inviter, inviterRole, name: '', email: '', role: 'Accountant' })}`
-    copy(link, 'Invite link copied. Anyone with it joins as Accountant.')
+    copy(link, 'Invite link copied. Anyone with it joins as Accountant.').then((ok) => {
+      if (!ok) return
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2200)
+    })
   }
 
   function downloadTemplate() {
@@ -83,6 +100,7 @@ export default function Team() {
       return
     }
     setRows((rs) => [...rs.filter((r) => r.email.trim()), ...parsed])
+    setFresh(new Set(parsed.map((r) => r.key)))
     setToast(`Added ${parsed.length} people${skipped ? ` · ${skipped} rows skipped (invalid email)` : ''}`)
   }
 
@@ -104,7 +122,11 @@ export default function Team() {
     if (Object.keys(errs).length) return
     const invites = filled.map(({ email, position }) => ({ email: email.trim(), position }))
     update({ invites })
-    setSent(invites.map((invite) => ({ invite, link: linkFor(invite) })))
+    setBusy(true)
+    setTimeout(() => {
+      setBusy(false)
+      setSent(invites.map((invite) => ({ invite, link: linkFor(invite) })))
+    }, 900)
   }
 
   if (sent) {
@@ -118,9 +140,12 @@ export default function Team() {
           {sent.length} {sent.length === 1 ? 'person' : 'people'} will get an email to join {orgName}.
         </p>
         <ul className="sent-list">
-          {sent.map(({ invite, link }) => (
-            <li key={invite.email}>
+          {sent.map(({ invite, link }, i) => (
+            <li key={invite.email} style={{ animationDelay: `${150 + i * 80}ms` }}>
               <div>
+                <span className="sent-tick" aria-hidden="true">
+                  <Check size={11} />
+                </span>
                 <strong>{invite.email}</strong>
                 <span className="chip">{invite.position}</span>
               </div>
@@ -137,12 +162,12 @@ export default function Team() {
         </ul>
         <p className="fine">Prototype note: there is no email server, so use “Open as invitee” to walk through the accountant's join screen.</p>
         <div className="actions">
-          <button type="button" className="btn btn-outline" onClick={() => setSent(null)}>
+          <Button type="button" className="btn-outline" onClick={() => setSent(null)}>
             Edit invites
-          </button>
-          <button type="button" className="btn btn-primary" onClick={() => nav('/preparing')}>
+          </Button>
+          <Button type="button" className="btn-primary" onClick={() => nav('/preparing')}>
             Go to dashboard
-          </button>
+          </Button>
         </div>
         {toast && <Toast message={toast} onDone={clearToast} />}
       </OnboardingLayout>
@@ -191,16 +216,22 @@ export default function Team() {
       </div>
       <div className="invite-rows">
         {rows.map((r, i) => (
-          <div key={r.key} className="invite-row">
+          <div key={r.key} className={`invite-row${fresh.has(r.key) ? ' fresh' : ''}`}>
             <div className="invite-email">
               <input
-                className={`input${errors[r.key] ? ' invalid' : ''}`}
+                data-row={r.key}
+                className={`input${errors[r.key] ? ' invalid' : ''}${isEmail(r.email) ? ' has-icon is-valid' : ''}`}
                 type="email"
                 aria-label={`Email address ${i + 1}`}
                 placeholder="name@company.com"
                 value={r.email}
                 onChange={(e) => setRow(r.key, { email: e.target.value })}
               />
+              {isEmail(r.email) && !errors[r.key] && (
+                <span className="input-valid" aria-hidden="true">
+                  <Check size={13} />
+                </span>
+              )}
               {errors[r.key] && (
                 <p className="msg msg-error" role="alert">
                   {errors[r.key]}
@@ -223,21 +254,22 @@ export default function Team() {
       </div>
 
       <div className="invite-tools">
-        <button type="button" className="btn-text" onClick={() => setRows((rs) => [...rs, newRow()])}>
+        <button type="button" className="btn-text" onClick={addRow}>
           <Plus /> Add another
         </button>
-        <button type="button" className="btn btn-outline-primary" onClick={copyGeneralLink}>
-          <LinkIcon /> Copy invite link
+        <button type="button" className={`btn btn-outline-primary${copied ? ' copied' : ''}`} onClick={copyGeneralLink}>
+          {copied ? <Check size={16} /> : <LinkIcon />} {copied ? 'Link copied' : 'Copy invite link'}
         </button>
+        <span className="invite-count">{rows.filter((r) => isEmail(r.email)).length} ready to invite</span>
       </div>
 
       <div className="actions">
-        <button type="button" className="btn btn-outline" onClick={() => nav('/onboarding/organization')}>
+        <Button type="button" className="btn-outline" onClick={() => nav('/onboarding/organization')} disabled={busy}>
           Back
-        </button>
-        <button type="button" className="btn btn-primary" onClick={send}>
-          Send Invites
-        </button>
+        </Button>
+        <Button type="button" className="btn-primary" onClick={send} loading={busy}>
+          {busy ? 'Sending…' : 'Send Invites'}
+        </Button>
       </div>
       {toast && <Toast message={toast} onDone={clearToast} />}
     </OnboardingLayout>

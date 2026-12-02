@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Field, PasswordInput, TextInput } from '../components/Field'
+import FitStage from '../components/FitStage'
 import { Illustration, Logo, Shield } from '../components/Icons'
 import { isEmail, useStore } from '../store'
 
@@ -22,6 +23,7 @@ export default function SignIn() {
   }
 
   return (
+    <FitStage>
     <div className="onb">
       <aside className="onb-panel">
         <Link to="/" className="onb-logo">
@@ -54,5 +56,6 @@ export default function SignIn() {
         </div>
       </main>
     </div>
+    </FitStage>
   )
 }

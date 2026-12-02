@@ -108,21 +108,36 @@ export const DocRupee = () => (
   </svg>
 )
 
-export const Illustration = () => (
-  <svg className="illustration" viewBox="0 0 300 200" aria-hidden="true">
-    <rect x="80" y="95" width="26" height="90" rx="3" fill="#5562C2" />
-    <rect x="125" y="110" width="26" height="75" rx="3" fill="#5562C2" />
-    <rect x="170" y="80" width="26" height="105" rx="3" fill="#6E79CC" />
-    <rect x="215" y="45" width="26" height="140" rx="3" fill="#DDE1FA" />
-    <polyline points="58,123 102,98 142,114 183,64 227,30" fill="none" stroke="#fff" strokeWidth="2.2" />
-    {[[58, 123], [102, 98], [142, 114], [183, 64]].map(([x, y]) => (
-      <circle key={x} cx={x} cy={y} r="5.5" fill="#3441B0" stroke="#fff" strokeWidth="2" />
-    ))}
-    <circle cx="227" cy="30" r="6" fill="#5BD3A0" stroke="#fff" strokeWidth="2" />
-    <rect x="12" y="130" width="105" height="64" rx="9" fill="#4552BC" stroke="#fff" strokeWidth="2.2" />
-    <circle cx="31" cy="149" r="6.5" fill="#5BD3A0" />
-    <rect x="25" y="173" width="30" height="4" rx="2" fill="#fff" />
-    <rect x="92" y="170" width="15" height="9" rx="2" fill="#fff" />
-    <line x1="5" y1="195" x2="285" y2="195" stroke="#7F89D6" strokeWidth="2" />
-  </svg>
-)
+/* Traced from the Figma onboarding panel: bars, trend line and card. Animates once per visit. */
+let illustrationPlayed = false
+
+export const Illustration = () => {
+  const animate = !illustrationPlayed
+  illustrationPlayed = true
+  const pts = [
+    [255, 1061],
+    [314, 1026],
+    [374, 1050],
+    [434, 990],
+  ]
+  return (
+    <svg className={`illustration${animate ? ' animate' : ''}`} viewBox="172 928 400 256" aria-hidden="true">
+      <rect className="ill-bar" style={{ animationDelay: '0.05s' }} x="295" y="1057" width="38" height="121" rx="4" fill="#5A67C8" />
+      <rect className="ill-bar" style={{ animationDelay: '0.15s' }} x="355" y="1080" width="38" height="98" rx="4" fill="#5A67C8" />
+      <rect className="ill-bar" style={{ animationDelay: '0.25s' }} x="415" y="1020" width="38" height="158" rx="4" fill="#6F7AD0" />
+      <rect className="ill-bar" style={{ animationDelay: '0.35s' }} x="475" y="973" width="38" height="205" rx="4" fill="#DDE1FA" />
+      <polyline className="ill-line" points="255,1061 314,1026 374,1050 434,990 494,942" fill="none" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
+      {pts.map(([x, y], i) => (
+        <circle key={x} className="ill-dot" style={{ animationDelay: `${0.7 + i * 0.12}s` }} cx={x} cy={y} r="7" fill="#3441B0" stroke="#fff" strokeWidth="3" />
+      ))}
+      <circle className="ill-dot ill-peak" style={{ animationDelay: '1.2s' }} cx="494" cy="942" r="8" fill="#5BD3A0" stroke="#fff" strokeWidth="3" />
+      <g className="ill-card">
+        <rect x="188" y="1089" width="147" height="88" rx="12" fill="#4552BC" stroke="#fff" strokeWidth="3" />
+        <circle cx="213" cy="1114" r="8" fill="#5BD3A0" />
+        <rect x="206" y="1151" width="40" height="5" rx="2.5" fill="#fff" />
+        <rect x="298" y="1146" width="22" height="13" rx="3" fill="#fff" />
+      </g>
+      <line x1="180" y1="1178" x2="567" y2="1178" stroke="#7F89D6" strokeWidth="2.5" />
+    </svg>
+  )
+}
