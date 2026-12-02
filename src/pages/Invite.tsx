@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import OnboardingLayout, { INVITE_STEPS } from '../components/OnboardingLayout'
 import { Field, PasswordInput } from '../components/Field'
 import Button from '../components/Button'
-import PasswordRules from '../components/PasswordRules'
 import { Lock } from '../components/Icons'
 import { DEMO_INVITE, decodeInvite, isEmail, isStrongPassword, useStore } from '../store'
 
@@ -82,7 +81,6 @@ export default function Invite() {
       </p>
 
       <div className="org-card">
-        <span className="verified-badge">Link verified</span>
         <span className="avatar">{initials(invite.org) || 'FD'}</span>
         <div>
           <strong>{invite.org}</strong>
@@ -160,7 +158,7 @@ export default function Invite() {
         )}
 
         <div className="mt-lg">
-          <Field label="Create Password" error={errors.password}>
+          <Field label="Create Password" error={errors.password} hint={isStrongPassword(password) ? '✓ Strong password' : 'Use 8+ characters with a number and a symbol.'}>
             {(id, d) => (
               <PasswordInput
                 id={id}
@@ -172,12 +170,11 @@ export default function Invite() {
                   setErrors((er) => ({ ...er, password: '' }))
                 }}
                 autoComplete="new-password"
-                placeholder="Create a password"
+                placeholder="Password"
                 autoFocus
               />
             )}
           </Field>
-          <PasswordRules value={password} />
         </div>
 
         <div className="actions">

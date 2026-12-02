@@ -24,7 +24,7 @@ export function Field({ label, required, error, hint, children }: FieldProps) {
           {error}
         </p>
       ) : hint ? (
-        <p id={msgId} className="msg">
+        <p id={msgId} className={`msg${hint.startsWith('✓') ? ' msg-ok' : ''}`}>
           {hint}
         </p>
       ) : null}

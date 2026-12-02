@@ -1,17 +1,17 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import OnboardingLayout, { ADMIN_STEPS } from '../components/OnboardingLayout'
 import { Field, PasswordInput, TextInput } from '../components/Field'
 import Button from '../components/Button'
-import PasswordRules from '../components/PasswordRules'
 import { GoogleG } from '../components/Icons'
 import { isEmail, isStrongPassword, useStore } from '../store'
 
 export default function SignUp() {
   const nav = useNavigate()
   const { state, update } = useStore()
-  const [name, setName] = useState(state.user?.name ?? '')
-  const [email, setEmail] = useState(state.user?.email ?? '')
+  const editing = !!(useLocation().state as { edit?: boolean } | null)?.edit
+  const [name, setName] = useState(editing ? state.user?.name ?? '' : '')
+  const [email, setEmail] = useState(editing ? state.user?.email ?? '' : '')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<'' | 'form' | 'google'>('')
@@ -27,13 +27,13 @@ export default function SignUp() {
     setErrors(errs)
     if (Object.keys(errs).length) return
     setBusy('form')
-    update({ user: { name: name.trim(), email: email.trim() } })
+    update(editing ? { user: { name: name.trim(), email: email.trim() } } : { user: { name: name.trim(), email: email.trim() }, role: null, org: null, invites: [] })
     setTimeout(() => nav('/onboarding/role'), 700)
   }
 
   function google() {
     setBusy('google')
-    update({ user: { name: name.trim() || 'Google user', email: isEmail(email) ? email.trim() : 'you@company.com' } })
+    update({ user: { name: name.trim() || 'Google user', email: isEmail(email) ? email.trim() : 'you@company.com' }, role: null, org: null, invites: [] })
     setTimeout(() => nav('/onboarding/role'), 800)
   }
 
@@ -54,7 +54,7 @@ export default function SignUp() {
                 setName(e.target.value)
                 clear('name')
               }}
-              placeholder="Enter your full name"
+              placeholder="Full name"
               autoComplete="name"
               autoFocus
             />
@@ -73,7 +73,7 @@ export default function SignUp() {
                 setEmail(e.target.value)
                 clear('email')
               }}
-              placeholder="Enter your work email"
+              placeholder="Email address"
               autoComplete="email"
             />
           )}
@@ -89,13 +89,12 @@ export default function SignUp() {
                 setPassword(e.target.value)
                 clear('password')
               }}
-              placeholder="Create a password"
+              placeholder="Password"
               autoComplete="new-password"
             />
           )}
         </Field>
-        <PasswordRules value={password} />
-        <Button type="submit" className="btn-primary btn-block mt-md" loading={busy === 'form'} disabled={!!busy}>
+        <Button type="submit" className="btn-primary btn-block mt-lg" loading={busy === 'form'} disabled={!!busy}>
           {busy === 'form' ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
@@ -108,7 +107,7 @@ export default function SignUp() {
       <Button type="button" className="btn-outline btn-block btn-google" onClick={google} loading={busy === 'google'} disabled={!!busy}>
         {busy !== 'google' && <GoogleG />} {busy === 'google' ? 'Connecting to Google…' : 'Continue with Google'}
       </Button>
-      <p className="center muted mt-md">
+      <p className="center muted mt-lg">
         Already have an account? <Link to="/signin" className="link-strong">Sign in</Link>
       </p>
     </OnboardingLayout>

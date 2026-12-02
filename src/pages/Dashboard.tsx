@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { Logo } from '../components/Icons'
-import { useStore } from '../store'
+import { encodeInvite, nameFromEmail, useStore } from '../store'
 
 const NAV = ['Overview', 'Agent', 'Accounting', 'Banking', 'Documents', 'Tax & Compliance', 'Reports', 'Review', 'Settings', 'Support']
 const ADMIN_ROLES = ['Business Owner', 'Finance Manager', 'CAs and auditors', 'CA']
@@ -51,9 +51,18 @@ export default function Dashboard() {
             >
               Restart onboarding demo
             </button>
-            <button type="button" className="btn btn-outline" onClick={() => nav('/invite/demo')}>
-              Try accountant invite
-            </button>
+            {isAdmin && state.invites.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => {
+                  const inv = state.invites[0]
+                  nav(`/invite/${encodeInvite({ org: state.org?.name || 'Your organization', inviter: state.user?.name || 'Your manager', inviterRole: role, name: nameFromEmail(inv.email), email: inv.email, role: inv.position })}`)
+                }}
+              >
+                Open {state.invites[0].email}'s invite
+              </button>
+            )}
           </div>
         </section>
       </main>

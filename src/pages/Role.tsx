@@ -69,7 +69,6 @@ export default function Role() {
         })}
       </div>
       <div className="actions">
-        <span className="actions-hint">{role ? `${role} selected` : 'Choose one to continue'}</span>
         <Button type="button" className="btn-primary" disabled={!role} loading={busy} onClick={save}>
           {busy ? 'Saving…' : 'Save Role'}
         </Button>

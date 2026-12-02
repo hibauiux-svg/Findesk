@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import OnboardingLayout, { ADMIN_STEPS } from '../components/OnboardingLayout'
 import { Select } from '../components/Field'
 import Button from '../components/Button'
@@ -19,8 +19,9 @@ const newRow = (position = 'Accountant', email = ''): Row => ({ key: nextKey++, 
 export default function Team() {
   const nav = useNavigate()
   const { state, update } = useStore()
+  const editing = !!(useLocation().state as { edit?: boolean } | null)?.edit
   const [rows, setRows] = useState<Row[]>(() =>
-    state.invites.length ? state.invites.map((i) => newRow(i.position, i.email)) : [newRow('Accountant'), newRow('Team head'), newRow('Accountant')],
+    editing && state.invites.length ? state.invites.map((i) => newRow(i.position, i.email)) : [newRow('Accountant'), newRow('Team head'), newRow('Accountant')],
   )
   const [errors, setErrors] = useState<Record<number, string>>({})
   const [toast, setToast] = useState('')
@@ -31,8 +32,8 @@ export default function Team() {
   const fileRef = useRef<HTMLInputElement>(null)
   const clearToast = useCallback(() => setToast(''), [])
 
-  const orgName = state.org?.name || 'Arc Traders Pvt Ltd'
-  const inviter = state.user?.name || 'Priya Nair'
+  const orgName = state.org?.name || 'Your organization'
+  const inviter = state.user?.name || 'Your manager'
   const inviterRole = state.role || 'Finance Manager'
 
   const linkFor = (inv: Invite) =>
@@ -71,7 +72,7 @@ export default function Team() {
   }
 
   function downloadTemplate() {
-    const csv = 'email,position\nalvi@arctraders.com,Accountant\nmeera@arctraders.com,Team head\n'
+    const csv = 'email,position\nname@company.com,Accountant\n'
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
     const a = document.createElement('a')
     a.href = url
@@ -260,7 +261,6 @@ export default function Team() {
         <button type="button" className={`btn btn-outline-primary${copied ? ' copied' : ''}`} onClick={copyGeneralLink}>
           {copied ? <Check size={16} /> : <LinkIcon />} {copied ? 'Link copied' : 'Copy invite link'}
         </button>
-        <span className="invite-count">{rows.filter((r) => isEmail(r.email)).length} ready to invite</span>
       </div>
 
       <div className="actions">

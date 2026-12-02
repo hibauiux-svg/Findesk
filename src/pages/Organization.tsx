@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import OnboardingLayout, { ADMIN_STEPS } from '../components/OnboardingLayout'
 import { Field, Select, TextInput } from '../components/Field'
 import Button from '../components/Button'
@@ -35,7 +35,7 @@ const blank: Org = {
   name: '',
   type: '',
   industry: '',
-  country: 'India',
+  country: '',
   state: '',
   currency: 'INR Indian Rupee',
   financialYear: 'April 26 - March 27',
@@ -46,7 +46,8 @@ const blank: Org = {
 export default function Organization() {
   const nav = useNavigate()
   const { state, update } = useStore()
-  const [org, setOrg] = useState<Org>(state.org ?? blank)
+  const editing = !!(useLocation().state as { edit?: boolean } | null)?.edit
+  const [org, setOrg] = useState<Org>(editing && state.org ? state.org : blank)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [detected, setDetected] = useState('')
   const [busy, setBusy] = useState(false)
@@ -171,7 +172,7 @@ export default function Organization() {
                   maxLength={15}
                   tabIndex={org.gstRegistered ? 0 : -1}
                   onChange={(e) => onGstin(e.target.value)}
-                  placeholder="22AAAAA0000A1Z5"
+                  placeholder="e.g. 22AAAAA0000A1Z5"
                 />
               )}
             </Field>

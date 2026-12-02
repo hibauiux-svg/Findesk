@@ -65,7 +65,7 @@ export default function OnboardingLayout({ steps, current, onSkip, children }: P
                   style={{ animationDelay: `${i * 70}ms` }}
                 >
                   {clickable ? (
-                    <button type="button" className="step-btn" onClick={() => nav(s.path!)} title={`Go back to ${s.title}`}>
+                    <button type="button" className="step-btn" onClick={() => nav(s.path!, { state: { edit: true } })} title={`Go back to ${s.title}`}>
                       {body}
                     </button>
                   ) : (
