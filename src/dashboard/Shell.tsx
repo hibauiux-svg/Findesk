@@ -1,0 +1,306 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import FitStage from '../components/FitStage'
+import { Logo } from '../components/Icons'
+import Toast from '../components/Toast'
+import { useStore } from '../store'
+import { Ic } from './icons'
+
+export interface NavItem {
+  id: string
+  label: string
+  icon: () => JSX.Element
+  children?: string[]
+  badge?: string
+  count?: number
+}
+export interface SearchItem {
+  kind: string
+  label: string
+  meta: string
+}
+export interface Notice {
+  id: string
+  title: string
+  sub: string
+  unread?: boolean
+}
+
+const initials = (s: string) =>
+  s
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('')
+
+function useOutside(open: boolean, close: () => void) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const on = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && close()
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    document.addEventListener('mousedown', on)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('mousedown', on)
+      document.removeEventListener('keydown', key)
+    }
+  }, [open, close])
+  return ref
+}
+
+interface Props {
+  title: ReactNode
+  nav: NavItem[]
+  bottomNav: NavItem[]
+  searchItems: SearchItem[]
+  notices: Notice[]
+  addOptions: string[]
+  fy: string
+  onFy: (fy: string) => void
+  extraTop?: ReactNode
+  children: ReactNode
+  toast: string
+  setToast: (t: string) => void
+}
+
+export const FYS = ['FY 2026-27', 'FY 2025-26', 'FY 2024-25']
+
+export default function Shell({ title, nav, bottomNav, searchItems, notices, addOptions, fy, onFy, extraTop, children, toast, setToast }: Props) {
+  const nav2 = useNavigate()
+  const { state, reset } = useStore()
+  const [active, setActive] = useState(nav[0].id)
+  const [open, setOpen] = useState<string | null>(null)
+  const [collapsed, setCollapsed] = useState(false)
+  const [menu, setMenu] = useState<'' | 'fy' | 'add' | 'bell' | 'me' | 'search'>('')
+  const [q, setQ] = useState('')
+  const [read, setRead] = useState<Set<string>>(new Set())
+  const close = useCallback(() => setMenu(''), [])
+  const clearToast = useCallback(() => setToast(''), [setToast])
+  const fyRef = useOutside(menu === 'fy', close)
+  const addRef = useOutside(menu === 'add', close)
+  const bellRef = useOutside(menu === 'bell', close)
+  const meRef = useOutside(menu === 'me', close)
+  const searchRef = useOutside(menu === 'search', close)
+
+  const results = q.trim() ? searchItems.filter((s) => (s.label + ' ' + s.meta + ' ' + s.kind).toLowerCase().includes(q.toLowerCase())).slice(0, 6) : searchItems.slice(0, 4)
+  const unread = notices.filter((n) => n.unread && !read.has(n.id)).length
+  const name = state.user?.name || 'You'
+
+  const item = (n: NavItem) => {
+    const isActive = active === n.id
+    const isOpen = open === n.id
+    return (
+      <div key={n.id} className="nav-group">
+        <button
+          type="button"
+          className={`nav-item${isActive ? ' active' : ''}`}
+          title={collapsed ? n.label : undefined}
+          aria-expanded={n.children ? isOpen : undefined}
+          onClick={() => {
+            if (n.children) setOpen(isOpen ? null : n.id)
+            else {
+              setActive(n.id)
+              if (n.id !== nav[0].id) setToast(`${n.label} opens in the next build step.`)
+            }
+          }}
+        >
+          <span className="nav-ic">{n.icon()}</span>
+          <span className="nav-label">{n.label}</span>
+          {n.badge && <span className="nav-badge">{n.badge}</span>}
+          {n.count ? <span className="nav-count">{n.count}</span> : null}
+          {n.children && (
+            <span className={`nav-chev${isOpen ? ' open' : ''}`}>
+              <Ic.right />
+            </span>
+          )}
+        </button>
+        {n.children && (
+          <div className={`nav-sub${isOpen && !collapsed ? ' open' : ''}`}>
+            <div>
+              {n.children.map((c) => (
+                <button key={c} type="button" className="nav-subitem" onClick={() => setToast(`${n.label} › ${c} opens in the next build step.`)}>
+                  {c}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <FitStage>
+      <div className={`app${collapsed ? ' collapsed' : ''}`}>
+        <aside className="side">
+          <div className="side-top">
+            <span className="side-logo">
+              <Logo light={false} />
+            </span>
+            <button type="button" className="icon-ghost" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed((c) => !c)}>
+              <Ic.panel />
+            </button>
+          </div>
+          <nav className="side-nav" aria-label="Main">
+            {nav.map(item)}
+          </nav>
+          <nav className="side-nav bottom" aria-label="Help">
+            {bottomNav.map(item)}
+          </nav>
+        </aside>
+
+        <div className="main">
+          <header className="top">
+            <h1 className="top-title">{title}</h1>
+            <div className="top-search" ref={searchRef}>
+              <span className="top-search-ic">
+                <Ic.search />
+              </span>
+              <input
+                value={q}
+                onChange={(e) => {
+                  setQ(e.target.value)
+                  setMenu('search')
+                }}
+                onFocus={() => setMenu('search')}
+                placeholder="Search Transactions, Customers, Invoice, Reports..."
+                aria-label="Search"
+              />
+              {menu === 'search' && (
+                <div className="pop pop-search">
+                  <p className="pop-label">{q.trim() ? `${results.length} result${results.length === 1 ? '' : 's'}` : 'Recent searches'}</p>
+                  {results.length === 0 && <p className="pop-empty">Nothing matches “{q}”. Try a party name or invoice number.</p>}
+                  {results.map((r) => (
+                    <button
+                      key={r.label}
+                      type="button"
+                      className="pop-row"
+                      onClick={() => {
+                        setToast(`Opening ${r.label}…`)
+                        setQ('')
+                        close()
+                      }}
+                    >
+                      <span className="pop-kind">{r.kind}</span>
+                      <span className="pop-main">{r.label}</span>
+                      <span className="pop-meta">{r.meta}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {extraTop}
+            <div className="pop-wrap" ref={fyRef}>
+              <button type="button" className="top-btn fy" aria-haspopup="listbox" aria-expanded={menu === 'fy'} onClick={() => setMenu(menu === 'fy' ? '' : 'fy')}>
+                <Ic.calendar />
+                <span>{fy}</span>
+                <Ic.down />
+              </button>
+              {menu === 'fy' && (
+                <div className="pop" role="listbox">
+                  {FYS.map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      role="option"
+                      aria-selected={f === fy}
+                      className={`pop-row simple${f === fy ? ' sel' : ''}`}
+                      onClick={() => {
+                        onFy(f)
+                        close()
+                      }}
+                    >
+                      {f}
+                      {f === fy && <Ic.check />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="pop-wrap" ref={addRef}>
+              <button type="button" className="top-add" aria-haspopup="menu" aria-expanded={menu === 'add'} onClick={() => setMenu(menu === 'add' ? '' : 'add')}>
+                <Ic.plus /> Add
+              </button>
+              {menu === 'add' && (
+                <div className="pop right" role="menu">
+                  <p className="pop-label">Create new</p>
+                  {addOptions.map((o) => (
+                    <button
+                      key={o}
+                      type="button"
+                      role="menuitem"
+                      className="pop-row simple"
+                      onClick={() => {
+                        setToast(`New ${o.toLowerCase()} form opens in the next build step.`)
+                        close()
+                      }}
+                    >
+                      {o}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="pop-wrap" ref={bellRef}>
+              <button type="button" className="top-icon" aria-label={`Notifications, ${unread} unread`} onClick={() => setMenu(menu === 'bell' ? '' : 'bell')}>
+                <Ic.bell />
+                {unread > 0 && <span className="dot" />}
+              </button>
+              {menu === 'bell' && (
+                <div className="pop right wide">
+                  <div className="pop-head">
+                    <p className="pop-label">Notifications</p>
+                    {unread > 0 && (
+                      <button type="button" className="pop-link" onClick={() => setRead(new Set(notices.map((n) => n.id)))}>
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  {notices.map((n) => (
+                    <button key={n.id} type="button" className={`pop-note${n.unread && !read.has(n.id) ? ' unread' : ''}`} onClick={() => setRead((r) => new Set(r).add(n.id))}>
+                      <strong>{n.title}</strong>
+                      <span>{n.sub}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="pop-wrap" ref={meRef}>
+              <button type="button" className="avatar-btn" aria-label="Account menu" onClick={() => setMenu(menu === 'me' ? '' : 'me')}>
+                {initials(name) || 'U'}
+              </button>
+              {menu === 'me' && (
+                <div className="pop right wide">
+                  <div className="me">
+                    <span className="avatar-btn big">{initials(name) || 'U'}</span>
+                    <div>
+                      <strong>{name}</strong>
+                      <span>{state.user?.email}</span>
+                      <span className="me-role">
+                        {state.role} · {state.org?.name}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="pop-row simple"
+                    onClick={() => {
+                      reset()
+                      nav2('/signup')
+                    }}
+                  >
+                    Restart onboarding demo
+                  </button>
+                </div>
+              )}
+            </div>
+          </header>
+          <div className="content">{children}</div>
+        </div>
+        {toast && <Toast message={toast} onDone={clearToast} />}
+      </div>
+    </FitStage>
+  )
+}

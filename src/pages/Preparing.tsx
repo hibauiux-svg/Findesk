@@ -17,7 +17,7 @@ export default function Preparing() {
 
   useEffect(() => {
     if (pct >= 100) {
-      const t = setTimeout(() => nav('/dashboard', { replace: true }), 450)
+      const t = setTimeout(() => nav('/dashboard', { replace: true, state: { welcome: true } }), 450)
       return () => clearTimeout(t)
     }
   }, [pct, nav])

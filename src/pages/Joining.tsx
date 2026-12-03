@@ -38,7 +38,7 @@ export default function Joining() {
       const t = setTimeout(() => setDone((d) => d + 1), done === 0 ? 700 : 1000)
       return () => clearTimeout(t)
     }
-    const t = setTimeout(() => nav('/dashboard', { replace: true }), 900)
+    const t = setTimeout(() => nav('/dashboard', { replace: true, state: { welcome: true } }), 900)
     return () => clearTimeout(t)
   }, [done, nav, tasks.length])
 
