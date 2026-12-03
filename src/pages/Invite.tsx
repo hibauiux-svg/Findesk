@@ -6,7 +6,7 @@ import Button from '../components/Button'
 import { Lock } from '../components/Icons'
 import { DEMO_INVITE, decodeInvite, isEmail, isStrongPassword, useStore, type InvitePayload } from '../store'
 import { supabaseConfigured } from '../lib/supabase'
-import { acceptInvitation, friendlyError, getInvitation, isUuid, loadWorkspace, rememberPendingInvite, signIn, signUp } from '../lib/api'
+import { acceptInvitation, friendlyError, getInvitation, isUuid, loadWorkspace, rememberPendingInvite, signIn, signOut, signUp } from '../lib/api'
 
 const initials = (s: string) =>
   s
@@ -97,6 +97,8 @@ function InviteForm({ token, invite, remote }: { token: string; invite: InvitePa
       setFormError('')
       const fullName = name.trim()
       try {
+        // Someone else (e.g. the manager testing the link) may be signed in on this browser.
+        await signOut()
         let needsConfirmation = false
         try {
           ;({ needsConfirmation } = await signUp(fullName, email.trim(), password, `${window.location.origin}/joining`))

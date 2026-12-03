@@ -149,7 +149,7 @@ $$;
 -- Invite page, after sign-up: join the organization with the role the manager chose.
 create or replace function public.accept_invitation(p_token uuid, p_full_name text default null)
 returns uuid language plpgsql security definer set search_path = public as $$
-declare v_inv invitations; v_email text;
+declare v_inv invitations; v_email text; v_joined boolean;
 begin
   if auth.uid() is null then raise exception 'Not signed in'; end if;
   select * into v_inv from invitations where token = p_token for update;
@@ -162,8 +162,11 @@ begin
   insert into organization_members (org_id, user_id, role, is_admin)
   values (v_inv.org_id, auth.uid(), v_inv.role, v_inv.role in ('Finance Manager', 'Business Owner', 'CA'))
   on conflict (org_id, user_id) do nothing;
-  update profiles set role = v_inv.role, full_name = coalesce(nullif(p_full_name, ''), full_name) where id = auth.uid();
-  if v_inv.email is not null then
+  v_joined := found;  -- false when the user was already a member
+  if v_joined then
+    update profiles set role = v_inv.role, full_name = coalesce(nullif(p_full_name, ''), full_name) where id = auth.uid();
+  end if;
+  if v_inv.email is not null and v_inv.status <> 'accepted' then
     update invitations set status = 'accepted', accepted_at = now(), accepted_by = auth.uid() where id = v_inv.id;
   end if;
   return v_inv.org_id;

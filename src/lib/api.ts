@@ -12,13 +12,17 @@ const PENDING_INVITE = 'findesk-pending-invite'
 export const rememberPendingInvite = (token: string, name: string) => {
   try { localStorage.setItem(PENDING_INVITE, JSON.stringify({ token, name })) } catch { /* ignore */ }
 }
-export const takePendingInvite = (): { token: string; name: string } | null => {
+export const peekPendingInvite = (): { token: string; name: string } | null => {
   try {
     const raw = localStorage.getItem(PENDING_INVITE)
-    localStorage.removeItem(PENDING_INVITE)
     return raw ? JSON.parse(raw) : null
   } catch { return null }
 }
+export const clearPendingInvite = () => {
+  try { localStorage.removeItem(PENDING_INVITE) } catch { /* ignore */ }
+}
+/** Errors that retrying will never fix (wrong account, revoked or used link). */
+export const isPermanentInviteError = (e: unknown) => /not valid|different email|already used/i.test(String((e as Error)?.message ?? e))
 
 export const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)
 
@@ -37,6 +41,9 @@ export function friendlyError(e: unknown): string {
 export async function signUp(fullName: string, email: string, password: string, emailRedirectTo: string) {
   const { data, error } = await db().auth.signUp({ email, password, options: { data: { full_name: fullName }, emailRedirectTo } })
   if (error) throw error
+  // With "Confirm email" on, Supabase hides existing accounts: no error, but a user with no identities
+  // and no email is sent. Treat it as "already registered" so the caller can sign in instead.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('User already registered')
   // When "Confirm email" is on in Supabase, there is no session until the link is clicked.
   return { needsConfirmation: !data.session }
 }
