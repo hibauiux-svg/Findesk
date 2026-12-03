@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import OnboardingLayout, { INVITE_STEPS } from '../components/OnboardingLayout'
 import { Field, PasswordInput } from '../components/Field'
 import Button from '../components/Button'
 import { Lock } from '../components/Icons'
-import { DEMO_INVITE, decodeInvite, isEmail, isStrongPassword, useStore } from '../store'
+import { DEMO_INVITE, decodeInvite, isEmail, isStrongPassword, useStore, type InvitePayload } from '../store'
+import { supabaseConfigured } from '../lib/supabase'
+import { acceptInvitation, friendlyError, getInvitation, isUuid, loadWorkspace, rememberPendingInvite, signIn, signUp } from '../lib/api'
 
 const initials = (s: string) =>
   s
@@ -15,11 +17,46 @@ const initials = (s: string) =>
     .map((w) => w[0].toUpperCase())
     .join('')
 
+/* Loads the invite: from Supabase when the link holds a database token, otherwise from the demo link. */
 export default function Invite() {
   const { token = '' } = useParams()
+  const remote = supabaseConfigured && isUuid(token)
+  const [state, setState] = useState<{ loading: boolean; invite: InvitePayload | null; used?: boolean }>(() =>
+    remote ? { loading: true, invite: null } : { loading: false, invite: token === 'demo' ? DEMO_INVITE : decodeInvite(token) },
+  )
+  useEffect(() => {
+    if (!remote) return
+    getInvitation(token)
+      .then((inv) => setState({ loading: false, invite: inv, used: inv?.status === 'accepted' && !!inv.email }))
+      .catch(() => setState({ loading: false, invite: null }))
+  }, [remote, token])
+  if (state.loading) {
+    return (
+      <OnboardingLayout steps={INVITE_STEPS} current={0}>
+        <h2 className="title">Checking your invite…</h2>
+        <p className="subtitle">This takes a second.</p>
+      </OnboardingLayout>
+    )
+  }
+  if (state.used) {
+    return (
+      <OnboardingLayout steps={INVITE_STEPS} current={1}>
+        <h2 className="title">This invite has already been used</h2>
+        <p className="subtitle">If it was you, sign in to continue. Otherwise ask your manager for a new link.</p>
+        <div className="actions start">
+          <Link to="/signin" className="btn btn-primary">
+            Go to sign in
+          </Link>
+        </div>
+      </OnboardingLayout>
+    )
+  }
+  return <InviteForm key={token} token={token} invite={state.invite} remote={remote} />
+}
+
+function InviteForm({ token, invite, remote }: { token: string; invite: InvitePayload | null; remote: boolean }) {
   const nav = useNavigate()
   const { update } = useStore()
-  const invite = token === 'demo' ? DEMO_INVITE : decodeInvite(token)
 
   const [name, setName] = useState(invite?.name ?? '')
   const [editingName, setEditingName] = useState(!invite?.name)
@@ -27,6 +64,8 @@ export default function Invite() {
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [formError, setFormError] = useState('')
+  const [sentTo, setSentTo] = useState('')
 
   if (!invite) {
     return (
@@ -45,7 +84,7 @@ export default function Invite() {
   const lockedEmail = !!invite.email
   const orgShort = invite.org.replace(/\s+(pvt\.?\s*)?(ltd\.?|limited|llp)$/i, '').trim()
 
-  function join(e: FormEvent) {
+  async function join(e: FormEvent) {
     e.preventDefault()
     const errs: Record<string, string> = {}
     if (!name.trim()) errs.name = 'Enter your name.'
@@ -53,6 +92,35 @@ export default function Invite() {
     if (!isStrongPassword(password)) errs.password = 'Use 8+ characters with a number and a symbol.'
     setErrors(errs)
     if (Object.keys(errs).length) return
+    if (remote) {
+      setBusy(true)
+      setFormError('')
+      const fullName = name.trim()
+      try {
+        let needsConfirmation = false
+        try {
+          ;({ needsConfirmation } = await signUp(fullName, email.trim(), password, `${window.location.origin}/joining`))
+        } catch (err) {
+          // Already has a FinDesk account (e.g. another organization): sign in with it instead.
+          if (/already/i.test(String((err as Error).message))) await signIn(email.trim(), password)
+          else throw err
+        }
+        if (needsConfirmation) {
+          rememberPendingInvite(token, fullName)
+          setBusy(false)
+          setSentTo(email.trim())
+          return
+        }
+        await acceptInvitation(token, fullName)
+        const ws = await loadWorkspace()
+        if (ws) update(ws)
+        nav('/joining', { state: { org: invite!.org, inviter: invite!.inviter, role: invite!.role, name: fullName } })
+      } catch (err) {
+        setBusy(false)
+        setFormError(friendlyError(err))
+      }
+      return
+    }
     update({
       user: { name: name.trim(), email: email.trim() },
       role: invite!.role as never,
@@ -71,6 +139,18 @@ export default function Invite() {
     })
     setBusy(true)
     setTimeout(() => nav('/joining', { state: { org: invite!.org, inviter: invite!.inviter, role: invite!.role, name: name.trim() } }), 700)
+  }
+
+  if (sentTo) {
+    return (
+      <OnboardingLayout steps={INVITE_STEPS} current={1}>
+        <h2 className="title">Confirm your email to join {orgShort}</h2>
+        <p className="subtitle">
+          We sent a link to <strong>{sentTo}</strong>. Click it and you’ll join {orgShort} as {invite.role} automatically.
+        </p>
+        <p className="fine">Didn’t get it? Check spam, or wait a minute before trying again.</p>
+      </OnboardingLayout>
+    )
   }
 
   return (
@@ -177,6 +257,11 @@ export default function Invite() {
           </Field>
         </div>
 
+        {formError && (
+          <p className="msg msg-error form-error" role="alert">
+            {formError}
+          </p>
+        )}
         <div className="actions">
           <Link to="/signin" className="btn btn-outline">
             Cancel

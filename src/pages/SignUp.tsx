@@ -5,6 +5,8 @@ import { Field, PasswordInput, TextInput } from '../components/Field'
 import Button from '../components/Button'
 import { GoogleG } from '../components/Icons'
 import { isEmail, isStrongPassword, useStore } from '../store'
+import { supabaseConfigured } from '../lib/supabase'
+import { friendlyError, signInWithGoogle, signUp } from '../lib/api'
 
 export default function SignUp() {
   const nav = useNavigate()
@@ -15,10 +17,12 @@ export default function SignUp() {
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<'' | 'form' | 'google'>('')
+  const [formError, setFormError] = useState('')
+  const [sentTo, setSentTo] = useState('')
 
   const clear = (k: string) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e))
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
     const errs: Record<string, string> = {}
     if (!name.trim()) errs.name = 'Enter your full name.'
@@ -27,14 +31,61 @@ export default function SignUp() {
     setErrors(errs)
     if (Object.keys(errs).length) return
     setBusy('form')
-    update(editing ? { user: { name: name.trim(), email: email.trim() } } : { user: { name: name.trim(), email: email.trim() }, role: null, org: null, invites: [] })
+    setFormError('')
+    const user = { name: name.trim(), email: email.trim() }
+    if (supabaseConfigured && !editing) {
+      try {
+        const { needsConfirmation } = await signUp(user.name, user.email, password, `${window.location.origin}/onboarding/role`)
+        update({ user, role: null, org: null, orgId: undefined, invites: [] })
+        if (needsConfirmation) {
+          setBusy('')
+          setSentTo(user.email)
+          return
+        }
+        nav('/onboarding/role')
+      } catch (err) {
+        setBusy('')
+        setFormError(friendlyError(err))
+      }
+      return
+    }
+    update(editing ? { user } : { user, role: null, org: null, invites: [] })
     setTimeout(() => nav('/onboarding/role'), 700)
   }
 
-  function google() {
+  async function google() {
     setBusy('google')
+    if (supabaseConfigured) {
+      try {
+        await signInWithGoogle(`${window.location.origin}/onboarding/role`) // leaves the page for Google
+      } catch (err) {
+        setBusy('')
+        setFormError(friendlyError(err))
+      }
+      return
+    }
     update({ user: { name: name.trim() || 'Google user', email: isEmail(email) ? email.trim() : 'you@company.com' }, role: null, org: null, invites: [] })
     setTimeout(() => nav('/onboarding/role'), 800)
+  }
+
+  if (sentTo) {
+    return (
+      <OnboardingLayout steps={ADMIN_STEPS} current={0}>
+        <h2 className="title">Check your email</h2>
+        <p className="subtitle">
+          We sent a confirmation link to <strong>{sentTo}</strong>. Click it to continue setting up FinDesk — you’ll come straight back to the next step.
+        </p>
+        <p className="fine">Didn’t get it? Check spam, or wait a minute before trying again.</p>
+        <div className="actions start">
+          <Button type="button" className="btn-outline" onClick={() => setSentTo('')}>
+            Use a different email
+          </Button>
+          <Link to="/signin" className="btn btn-primary">
+            I’ve confirmed — sign in
+          </Link>
+        </div>
+      </OnboardingLayout>
+    )
   }
 
   return (
@@ -94,6 +145,11 @@ export default function SignUp() {
             />
           )}
         </Field>
+        {formError && (
+          <p className="msg msg-error form-error" role="alert">
+            {formError}
+          </p>
+        )}
         <Button type="submit" className="btn-primary btn-block mt-lg" loading={busy === 'form'} disabled={!!busy}>
           {busy === 'form' ? 'Creating account…' : 'Create account'}
         </Button>

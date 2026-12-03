@@ -4,6 +4,8 @@ import OnboardingLayout, { ADMIN_STEPS } from '../components/OnboardingLayout'
 import Button from '../components/Button'
 import { Briefcase, Check, DocRupee, Wallet } from '../components/Icons'
 import { useStore, type Role as RoleT } from '../store'
+import { supabaseConfigured } from '../lib/supabase'
+import { friendlyError, saveRole } from '../lib/api'
 
 const ROLES: { id: RoleT; desc: string; icon: ReactNode }[] = [
   { id: 'Business Owner', desc: 'See the big picture: cash, sales and compliance', icon: <Briefcase /> },
@@ -16,6 +18,7 @@ export default function Role() {
   const { state, update } = useStore()
   const [role, setRole] = useState<RoleT | null>(state.role && ROLES.some((r) => r.id === state.role) ? state.role : null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const refs = useRef<(HTMLButtonElement | null)[]>([])
 
   function onKey(e: KeyboardEvent) {
@@ -27,11 +30,22 @@ export default function Role() {
     refs.current[next]?.focus()
   }
 
-  function save() {
+  async function save() {
     if (!role) return
     setBusy(true)
+    setError('')
+    if (supabaseConfigured) {
+      try {
+        await saveRole(role)
+      } catch (err) {
+        setBusy(false)
+        setError(friendlyError(err))
+        return
+      }
+    }
     update({ role })
-    setTimeout(() => nav('/onboarding/organization'), 600)
+    if (supabaseConfigured) nav('/onboarding/organization')
+    else setTimeout(() => nav('/onboarding/organization'), 600)
   }
 
   return (
@@ -69,6 +83,11 @@ export default function Role() {
         })}
       </div>
       <div className="actions">
+        {error && (
+          <p className="msg msg-error" role="alert">
+            {error}
+          </p>
+        )}
         <Button type="button" className="btn-primary" disabled={!role} loading={busy} onClick={save}>
           {busy ? 'Saving…' : 'Save Role'}
         </Button>

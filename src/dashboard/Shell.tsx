@@ -4,6 +4,8 @@ import FitStage from '../components/FitStage'
 import { Logo } from '../components/Icons'
 import Toast from '../components/Toast'
 import { useStore } from '../store'
+import { supabaseConfigured } from '../lib/supabase'
+import { signOut } from '../lib/api'
 import { Ic } from './icons'
 
 export interface NavItem {
@@ -286,12 +288,13 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
                   <button
                     type="button"
                     className="pop-row simple"
-                    onClick={() => {
+                    onClick={async () => {
+                      if (supabaseConfigured) await signOut().catch(() => undefined)
                       reset()
-                      nav2('/signup')
+                      nav2(supabaseConfigured ? '/signin' : '/signup')
                     }}
                   >
-                    Restart onboarding demo
+                    {supabaseConfigured ? 'Sign out' : 'Restart onboarding demo'}
                   </button>
                 </div>
               )}

@@ -6,6 +6,8 @@ import Button from '../components/Button'
 import { Check, CloseCircle, LinkIcon, Plus, PlusCircle, SlackIcon, Upload } from '../components/Icons'
 import Toast from '../components/Toast'
 import { encodeInvite, isEmail, nameFromEmail, useStore, type Invite } from '../store'
+import { supabaseConfigured } from '../lib/supabase'
+import { createInvites, createShareLink, friendlyError } from '../lib/api'
 
 const POSITIONS = ['Accountant', 'Team head', 'CA', 'Auditor', 'Finance Manager']
 
@@ -62,8 +64,16 @@ export default function Team() {
     setTimeout(() => document.querySelector<HTMLInputElement>(`[data-row="${r.key}"]`)?.focus(), 30)
   }
 
-  function copyGeneralLink() {
-    const link = `${window.location.origin}/invite/${encodeInvite({ org: orgName, inviter, inviterRole, name: '', email: '', role: 'Accountant' })}`
+  async function copyGeneralLink() {
+    let link = `${window.location.origin}/invite/${encodeInvite({ org: orgName, inviter, inviterRole, name: '', email: '', role: 'Accountant' })}`
+    if (supabaseConfigured) {
+      if (!state.orgId) return setToast('Create your organization first, then invite people.')
+      try {
+        link = `${window.location.origin}/invite/${await createShareLink(state.orgId)}`
+      } catch (err) {
+        return setToast(friendlyError(err))
+      }
+    }
     copy(link, 'Invite link copied. Anyone with it joins as Accountant.').then((ok) => {
       if (!ok) return
       setCopied(true)
@@ -105,7 +115,7 @@ export default function Team() {
     setToast(`Added ${parsed.length} people${skipped ? ` · ${skipped} rows skipped (invalid email)` : ''}`)
   }
 
-  function send() {
+  async function send() {
     const filled = rows.filter((r) => r.email.trim())
     const errs: Record<number, string> = {}
     const seen = new Set<string>()
@@ -124,6 +134,21 @@ export default function Team() {
     const invites = filled.map(({ email, position }) => ({ email: email.trim(), position }))
     update({ invites })
     setBusy(true)
+    if (supabaseConfigured) {
+      if (!state.orgId) {
+        setBusy(false)
+        return setToast('Create your organization first, then invite people.')
+      }
+      try {
+        const saved = await createInvites(state.orgId, invites)
+        setSent(saved.map((s) => ({ invite: { email: s.email, position: s.position }, link: `${window.location.origin}/invite/${s.token}` })))
+      } catch (err) {
+        setToast(friendlyError(err))
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
     setTimeout(() => {
       setBusy(false)
       setSent(invites.map((invite) => ({ invite, link: linkFor(invite) })))

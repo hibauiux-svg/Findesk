@@ -18,3 +18,7 @@
   .onb-main { display: block; padding: 20px 16px 40px; }
   .onb-content { max-width: none; margin: 0; }
 }
+
+/* Server errors shown above the main button */
+.form-error { margin: 18px 0 0; }
+.actions > .msg-error { margin: 0 auto 0 0; }

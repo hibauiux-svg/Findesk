@@ -4,6 +4,8 @@ import OnboardingLayout, { ADMIN_STEPS } from '../components/OnboardingLayout'
 import { Field, Select, TextInput } from '../components/Field'
 import Button from '../components/Button'
 import { useStore, type Org } from '../store'
+import { supabaseConfigured } from '../lib/supabase'
+import { createOrganization, friendlyError } from '../lib/api'
 
 const TYPES = ['Private Limited Company', 'Public Limited Company', 'LLP', 'Partnership Firm', 'Sole Proprietorship', 'CA Firm', 'Trust / NGO']
 const INDUSTRIES = ['Retail', 'Wholesale & Distribution', 'Manufacturing', 'Professional Services', 'IT & Software', 'Construction', 'Healthcare', 'Hospitality', 'Other']
@@ -51,6 +53,7 @@ export default function Organization() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [detected, setDetected] = useState('')
   const [busy, setBusy] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   const set = <K extends keyof Org>(k: K, v: Org[K]) => {
     setOrg((o) => ({ ...o, [k]: v }))
@@ -70,7 +73,7 @@ export default function Organization() {
     } else setDetected('')
   }
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
     const errs: Record<string, string> = {}
     if (!org.name.trim()) errs.name = 'Enter your organization name.'
@@ -81,7 +84,20 @@ export default function Organization() {
     setErrors(errs)
     if (Object.keys(errs).length) return
     setBusy(true)
-    update({ org: { ...org, name: org.name.trim() } })
+    setSaveError('')
+    const clean = { ...org, name: org.name.trim() }
+    if (supabaseConfigured && !state.orgId) {
+      try {
+        const orgId = await createOrganization(clean)
+        update({ org: clean, orgId })
+        nav('/onboarding/team')
+      } catch (err) {
+        setBusy(false)
+        setSaveError(friendlyError(err))
+      }
+      return
+    }
+    update({ org: clean })
     setTimeout(() => nav('/onboarding/team'), 700)
   }
 
@@ -180,6 +196,11 @@ export default function Organization() {
         </div>
 
         <div className="actions">
+          {saveError && (
+            <p className="msg msg-error" role="alert">
+              {saveError}
+            </p>
+          )}
           <Button type="button" className="btn-outline" onClick={() => nav('/onboarding/role')} disabled={busy}>
             Back
           </Button>

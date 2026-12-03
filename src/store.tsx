@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 
 export type Role = 'Business Owner' | 'Finance Manager' | 'CAs and auditors' | 'Accountant' | 'Team head' | 'Auditor' | 'CA'
 
@@ -23,6 +23,7 @@ export interface AppState {
   user: { name: string; email: string } | null
   role: Role | null
   org: Org | null
+  orgId?: string // Supabase organization id (when connected)
   invites: Invite[]
 }
 
@@ -49,8 +50,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       /* storage unavailable: keep state in memory */
     }
   }, [state])
+  const update = useCallback((p: Partial<AppState>) => setState((s) => ({ ...s, ...p })), [])
+  const reset = useCallback(() => setState(empty), [])
   return (
-    <Ctx.Provider value={{ state, update: (p) => setState((s) => ({ ...s, ...p })), reset: () => setState(empty) }}>
+    <Ctx.Provider value={{ state, update, reset }}>
       {children}
     </Ctx.Provider>
   )
