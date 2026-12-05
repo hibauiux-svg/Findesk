@@ -34,6 +34,8 @@ export function friendlyError(e: unknown): string {
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first — check your inbox.'
   if (/password should be/i.test(msg)) return 'Use 8+ characters with a number and a symbol.'
   if (/rate limit/i.test(msg)) return 'Too many attempts. Please wait a minute and try again.'
+  if (/invalid path specified/i.test(msg)) return 'Can’t reach the account server — the Supabase URL setting looks wrong. Please contact support.'
+  if (/invalid api key|no api key/i.test(msg)) return 'Can’t reach the account server — the Supabase key setting looks wrong. Please contact support.'
   if (/fetch|network/i.test(msg)) return 'Can’t reach the server. Check your connection and try again.'
   return msg
 }
