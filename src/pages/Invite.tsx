@@ -104,8 +104,12 @@ function InviteForm({ token, invite, remote }: { token: string; invite: InvitePa
           ;({ needsConfirmation } = await signUp(fullName, email.trim(), password, `${window.location.origin}/joining`))
         } catch (err) {
           // Already has a FinDesk account (e.g. another organization): sign in with it instead.
-          if (/already/i.test(String((err as Error).message))) await signIn(email.trim(), password)
-          else throw err
+          if (!/already/i.test(String((err as Error).message))) throw err
+          try {
+            await signIn(email.trim(), password)
+          } catch {
+            throw new Error(`${email.trim()} already has a FinDesk account. Enter that account’s password to join, or ask your manager to invite a different email.`)
+          }
         }
         if (needsConfirmation) {
           rememberPendingInvite(token, fullName)

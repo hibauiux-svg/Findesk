@@ -119,9 +119,11 @@ export default function Team() {
     const filled = rows.filter((r) => r.email.trim())
     const errs: Record<number, string> = {}
     const seen = new Set<string>()
+    const own = state.user?.email?.trim().toLowerCase()
     for (const r of filled) {
       const e = r.email.trim().toLowerCase()
       if (!isEmail(e)) errs[r.key] = 'Enter a valid email address.'
+      else if (own && e === own) errs[r.key] = 'This is your own email. Invite your team members’ emails instead.'
       else if (seen.has(e)) errs[r.key] = 'This email is already in the list.'
       seen.add(e)
     }
