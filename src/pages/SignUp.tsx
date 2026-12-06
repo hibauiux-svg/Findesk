@@ -92,6 +92,15 @@ export default function SignUp() {
     <OnboardingLayout steps={ADMIN_STEPS} current={0}>
       <h2 className="title">Create your account</h2>
       <p className="subtitle">Start with your work email. It takes less than a minute.</p>
+      <Link to="/join" className="team-banner">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M12 11v5M12 7.5v.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        <span>
+          Joining a team? <strong>Open the invite link from your email instead.</strong>
+        </span>
+      </Link>
       <form onSubmit={submit} noValidate className="form">
         <Field label="Full name" error={errors.name}>
           {(id, d) => (
@@ -111,7 +120,7 @@ export default function SignUp() {
             />
           )}
         </Field>
-        <Field label="Mail id" error={errors.email}>
+        <Field label="Email address" error={errors.email}>
           {(id, d) => (
             <TextInput
               id={id}
@@ -129,7 +138,7 @@ export default function SignUp() {
             />
           )}
         </Field>
-        <Field label="Password" error={errors.password}>
+        <Field label="Password" error={errors.password} hint={isStrongPassword(password) ? '✓ Strong password' : 'Use 8+ characters with a number and a symbol.'}>
           {(id, d) => (
             <PasswordInput
               id={id}

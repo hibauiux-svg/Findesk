@@ -22,3 +22,16 @@
 /* Server errors shown above the main button */
 .form-error { margin: 18px 0 0; }
 .actions > .msg-error { margin: 0 auto 0 0; }
+
+/* "Joining a team?" banner on the sign-up screen */
+.team-banner {
+  display: flex; align-items: center; gap: 12px; margin: -6px 0 26px; padding: 14px 18px;
+  background: var(--primary-soft); color: var(--text-2); border-radius: 14px; text-decoration: none; font-size: 15px;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.team-banner svg { color: var(--primary); flex: none; }
+.team-banner strong { color: var(--primary); font-weight: 600; }
+.team-banner:hover { background: #d9ddf7; box-shadow: 0 0 0 1px var(--primary-ring); }
+.team-banner:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.join-help { display: flex; flex-direction: column; gap: 4px; margin-top: 28px; padding: 14px 18px; border-radius: 12px; background: #fff; border: 1px solid var(--border); font-size: 14px; color: var(--text-2); }
+.join-help strong { color: var(--text); }
