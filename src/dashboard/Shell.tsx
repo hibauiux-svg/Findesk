@@ -12,7 +12,8 @@ export interface NavItem {
   id: string
   label: string
   icon: () => JSX.Element
-  children?: string[]
+  /** Sub-pages. A group (label + children) opens one more level. */
+  children?: (string | { label: string; children: string[] })[]
   badge?: string
   count?: number
 }
@@ -74,6 +75,8 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
   const { state, reset } = useStore()
   const [active, setActive] = useState(nav[0].id)
   const [open, setOpen] = useState<string | null>(null)
+  const [openSub, setOpenSub] = useState<string | null>(null)
+  const [activeSub, setActiveSub] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(false)
   const [menu, setMenu] = useState<'' | 'fy' | 'add' | 'bell' | 'me' | 'search'>('')
   const [q, setQ] = useState('')
@@ -90,6 +93,26 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
   const unread = notices.filter((n) => n.unread && !read.has(n.id)).length
   const name = state.user?.name || 'You'
 
+  const leaf = (n: NavItem, path: string[], lvl: 1 | 2) => {
+    const key = path.join(' › ')
+    const on = activeSub === key
+    return (
+      <button
+        key={key}
+        type="button"
+        className={`nav-item nav-child lvl-${lvl}${on ? ' sub-active' : ''}`}
+        aria-current={on ? 'page' : undefined}
+        onClick={() => {
+          setActive(n.id)
+          setActiveSub(key)
+          setToast(`${key} opens in the next build step.`)
+        }}
+      >
+        <span className="nav-label">{path[path.length - 1]}</span>
+      </button>
+    )
+  }
+
   const item = (n: NavItem) => {
     const isActive = active === n.id
     const isOpen = open === n.id
@@ -105,6 +128,7 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
             else if (n.id === 'agent') document.querySelector<HTMLInputElement>('.agent-input input')?.focus()
             else {
               setActive(n.id)
+              setActiveSub(null)
               if (n.id !== nav[0].id) setToast(`${n.label} opens in the next build step.`)
             }
           }}
@@ -122,11 +146,24 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
         {n.children && (
           <div className={`nav-sub${isOpen && !collapsed ? ' open' : ''}`}>
             <div>
-              {n.children.map((c) => (
-                <button key={c} type="button" className="nav-subitem" onClick={() => setToast(`${n.label} › ${c} opens in the next build step.`)}>
-                  {c}
-                </button>
-              ))}
+              {n.children.map((c) => {
+                if (typeof c === 'string') return leaf(n, [n.label, c], 1)
+                const key = `${n.id}/${c.label}`
+                const subOpen = openSub === key
+                return (
+                  <div key={key} className="nav-group">
+                    <button type="button" className="nav-item nav-child lvl-1" aria-expanded={subOpen} onClick={() => setOpenSub(subOpen ? null : key)}>
+                      <span className="nav-label">{c.label}</span>
+                      <span className={`nav-chev${subOpen ? ' open' : ''}`}>
+                        <Ic.right />
+                      </span>
+                    </button>
+                    <div className={`nav-sub${subOpen ? ' open' : ''}`}>
+                      <div>{c.children.map((g) => leaf(n, [n.label, c.label, g], 2))}</div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </div>
         )}

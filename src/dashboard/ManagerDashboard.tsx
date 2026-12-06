@@ -10,12 +10,17 @@ const NAV: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: Ic.grid },
   { id: 'agent', label: 'Agent', icon: Ic.sparkle, badge: 'Ai' },
   { id: 'workspace', label: 'Workspace', icon: Ic.clients },
-  { id: 'accounting', label: 'Accounting', icon: Ic.ledger, children: ['Sales', 'Purchases', 'Expenses', 'Chart of Accounts'] },
-  { id: 'banking', label: 'Banking', icon: Ic.bank, children: ['Bank accounts', 'Reconciliation'] },
-  { id: 'documents', label: 'Documents', icon: Ic.docs, children: ['All documents', 'Client requests'] },
-  { id: 'tax', label: 'Tax & Compliance', icon: Ic.tax, children: ['GST', 'TDS', 'Filing calendar'] },
-  { id: 'reports', label: 'Reports', icon: Ic.reports, children: ['Profit & Loss', 'Balance Sheet', 'MIS'] },
-  { id: 'review', label: 'Review', icon: Ic.review, children: ['Awaiting my approval', 'Returned', 'Audit trail'] },
+  {
+    id: 'accounting',
+    label: 'Accounting',
+    icon: Ic.ledger,
+    children: [{ label: 'Transactions', children: ['Sales', 'Purchases', 'Expenses', 'Payments', 'Receipts', 'Journal Entries'] }, 'Chart of Accounts', 'General Ledger'],
+  },
+  { id: 'banking', label: 'Banking', icon: Ic.bank, children: ['Bank Accounts', 'Bank Transactions', 'Reconciliation'] },
+  { id: 'documents', label: 'Documents', icon: Ic.docs, children: ['Bills & Invoices', 'Receipts', 'Documents', 'Import Data'] },
+  { id: 'tax', label: 'Tax & Compliance', icon: Ic.tax, children: ['GST', 'TDS', 'Tax Tasks', 'Filing Status'] },
+  { id: 'reports', label: 'Reports', icon: Ic.reports, children: ['Trial Balance', 'Profit & Loss', 'Balance Sheet', 'General Ledger', 'Receivables', 'Payables'] },
+  { id: 'review', label: 'Review', icon: Ic.review, children: ['My Submissions', 'Work Status', 'Returned for Correction', 'Pending Approval', 'Approved'] },
 ]
 const BOTTOM: NavItem[] = [
   { id: 'settings', label: 'Settings', icon: Ic.settings },

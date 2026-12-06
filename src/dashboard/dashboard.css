@@ -381,3 +381,18 @@
 .a-card .agent-actions { margin: 0; }
 .agent-input { margin-top: 12px; flex: none; }
 .agent.mode-home .agent-qs { margin-bottom: 0; }
+
+/* ---------- Sidebar: sub-pages are the same size as main items ---------- */
+.side-nav:not(.bottom) { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px 8px; }
+.side-nav:not(.bottom)::-webkit-scrollbar { display: none; }
+.side-nav.bottom { margin-top: 0; padding-top: 12px; border-top: 1px solid #dfe1ee; }
+.nav-sub > div { padding-left: 0; gap: 6px; }
+.nav-sub.open > div { padding-top: 6px; }
+.nav-group { display: flex; flex-direction: column; }
+.nav-item.nav-child { color: #2b2f45; }
+.nav-item { flex: none; }
+.nav-item.nav-child.lvl-1 { padding-left: 38px; }
+.nav-item.nav-child.lvl-2 { padding-left: 54px; }
+.app:not(.collapsed) { grid-template-columns: 276px 1fr; }
+.nav-item.sub-active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.nav-item.nav-child[aria-expanded='true'] { font-weight: 600; }
