@@ -102,6 +102,7 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
           aria-expanded={n.children ? isOpen : undefined}
           onClick={() => {
             if (n.children) setOpen(isOpen ? null : n.id)
+            else if (n.id === 'agent') document.querySelector<HTMLInputElement>('.agent-input input')?.focus()
             else {
               setActive(n.id)
               if (n.id !== nav[0].id) setToast(`${n.label} opens in the next build step.`)

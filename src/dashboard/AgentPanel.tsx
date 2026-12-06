@@ -1,123 +1,258 @@
 import { useEffect, useRef, useState } from 'react'
 import { Ic } from './icons'
 
+export interface AgentAction {
+  label: string
+  done: string
+}
+
+/** A detailed answer. Every part except `text` is optional. */
+export interface Reply {
+  text: string
+  stats?: { label: string; value: string; tone?: 'up' | 'down' | 'neutral' }[]
+  bars?: { title: string; items: { label: string; value: number; display: string; hl?: boolean; tone?: 'pos' | 'neg' }[] }
+  rows?: { label: string; sub?: string; value: string; tone?: 'red' | 'amber' | 'green' }[]
+  note?: string
+  actions?: AgentAction[]
+}
+
 export interface Insight {
   id: string
   tone: 'red' | 'amber' | 'blue'
   title: string
   sub: string
   detail: string
-  actions: { label: string; done: string }[]
+  actions: AgentAction[]
+  /** Extra analysis shown when the insight is opened in the chat. */
+  analysis?: Omit<Reply, 'text' | 'actions'>
 }
 
 interface Props {
   greeting: string
   insights: Insight[]
   topics: Record<string, string[]>
-  answer: (q: string) => string
+  answer: (q: string) => string | Reply
   placeholder: string
   onToast: (t: string) => void
+  /** Short description of what the agent can help with (shown while typing). */
+  scope?: string
 }
 
-export default function AgentPanel({ greeting, insights, topics, answer, placeholder, onToast }: Props) {
+interface Msg {
+  id: number
+  role: 'me' | 'bot'
+  text: string
+  reply?: Reply | null
+  insightId?: string
+  done?: string
+}
+
+const asReply = (r: string | Reply): Reply => (typeof r === 'string' ? { text: r } : r)
+
+function Answer({ r, done, onAct }: { r: Reply; done?: string; onAct: (a: AgentAction) => void }) {
+  const max = r.bars ? Math.max(...r.bars.items.map((i) => Math.abs(i.value)), 0.0001) : 1
+  return (
+    <div className="a-card">
+      <p className="a-text">{r.text}</p>
+      {r.stats && (
+        <div className="a-stats">
+          {r.stats.map((s) => (
+            <div key={s.label} className="a-stat">
+              <span>{s.label}</span>
+              <strong className={s.tone ?? ''}>{s.value}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+      {r.bars && (
+        <div className="a-bars">
+          <p className="a-cap">{r.bars.title}</p>
+          {r.bars.items.map((b, i) => (
+            <div key={b.label} className={`a-bar${b.hl ? ' hl' : ''}`}>
+              <span className="a-bar-l">{b.label}</span>
+              <span className="a-track">
+                <i className={b.tone ?? ''} style={{ width: `${Math.max(4, (Math.abs(b.value) / max) * 100)}%`, animationDelay: `${i * 30}ms` }} />
+              </span>
+              <span className="a-bar-v">{b.display}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {r.rows && (
+        <ul className="a-rows">
+          {r.rows.map((row) => (
+            <li key={row.label}>
+              <span className={`a-row-dot ${row.tone ?? ''}`} />
+              <span className="a-row-main">
+                {row.label}
+                {row.sub && <small>{row.sub}</small>}
+              </span>
+              <strong>{row.value}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+      {r.note && <p className="a-note">{r.note}</p>}
+      {r.actions &&
+        (done ? (
+          <p className="a-done">
+            <Ic.check /> {done}
+          </p>
+        ) : (
+          <div className="agent-actions">
+            {r.actions.map((a, i) => (
+              <button key={a.label} type="button" className={i === 0 ? 'agent-act primary' : 'agent-act'} onClick={() => onAct(a)}>
+                {a.label}
+              </button>
+            ))}
+          </div>
+        ))}
+    </div>
+  )
+}
+
+export default function AgentPanel({ greeting, insights, topics, answer, placeholder, onToast, scope }: Props) {
   const [items, setItems] = useState(insights)
-  const [openId, setOpenId] = useState<string | null>(null)
   const [topic, setTopic] = useState(Object.keys(topics)[0])
   const [q, setQ] = useState('')
-  const [chat, setChat] = useState<{ q: string; a: string | null } | null>(null)
-  const timer = useRef<number>()
-  const chatRef = useRef<HTMLDivElement>(null)
+  const [msgs, setMsgs] = useState<Msg[]>([])
+  const timers = useRef<number[]>([])
+  const threadRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const nextId = useRef(1)
 
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
+  useEffect(() => {
+    const el = threadRef.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }, [msgs])
 
-  function ask(question: string) {
-    const text = question.trim()
-    if (!text) return
-    setChat({ q: text, a: null })
-    setOpenId(null) // make room for the answer
+  const mode: 'home' | 'typing' | 'chat' = msgs.length ? 'chat' : q.trim() ? 'typing' : 'home'
+  const busy = msgs.some((m) => m.role === 'bot' && m.reply === null)
+
+  function send(text: string, build: () => Reply, insightId?: string) {
+    const me = nextId.current++
+    const bot = nextId.current++
+    setMsgs((ms) => [...ms, { id: me, role: 'me', text }, { id: bot, role: 'bot', text: '', reply: null, insightId }])
     setQ('')
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => {
-      setChat({ q: text, a: answer(text) })
-      requestAnimationFrame(() => chatRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
-    }, 750)
+    const t = window.setTimeout(() => setMsgs((ms) => ms.map((m) => (m.id === bot ? { ...m, reply: build() } : m))), 650 + Math.random() * 350)
+    timers.current.push(t)
+    requestAnimationFrame(() => inputRef.current?.focus())
   }
 
-  function resolve(id: string, msg: string) {
-    setItems((xs) => xs.filter((x) => x.id !== id))
-    setOpenId(null)
-    onToast(msg)
+  const ask = (question: string) => {
+    const text = question.trim()
+    if (!text || busy) return
+    send(text, () => asReply(answer(text)))
+  }
+
+  const openInsight = (it: Insight) =>
+    send(it.title, () => ({ text: it.detail, ...it.analysis, actions: it.actions }), it.id)
+
+  function act(m: Msg, a: AgentAction) {
+    setMsgs((ms) => ms.map((x) => (x.id === m.id ? { ...x, done: a.done } : x)))
+    if (m.insightId) setItems((xs) => xs.filter((x) => x.id !== m.insightId))
+    onToast(a.done)
+  }
+
+  const newChat = () => {
+    timers.current.forEach((t) => window.clearTimeout(t))
+    setMsgs([])
+    setQ('')
   }
 
   const n = items.length
   return (
-    <aside className="agent" aria-label="FinDesk Agent">
+    <aside className={`agent mode-${mode}`} aria-label="FinDesk Agent">
       <div className="agent-head">
         <span className="agent-logo">
           <Ic.sparkle />
         </span>
         <h2>FinDesk Agent</h2>
-      </div>
-      <p className="agent-hello">{greeting}</p>
-      <p className="agent-sub">{n ? `I found ${n} thing${n === 1 ? '' : 's'} to look at today.` : 'All clear for today. Nice work.'}</p>
-
-      <ul className="agent-list">
-        {items.map((it) => {
-          const open = openId === it.id
-          return (
-            <li key={it.id} className={`agent-item${open ? ' open' : ''}`}>
-              <button type="button" className="agent-item-btn" aria-expanded={open} onClick={() => setOpenId(open ? null : it.id)}>
-                <span className={`agent-dot ${it.tone}`} />
-                <span className="agent-item-text">
-                  <strong>{it.title}</strong>
-                  <span>{it.sub}</span>
-                </span>
-                <span className="agent-chev">
-                  <Ic.right />
-                </span>
-              </button>
-              <div className="agent-detail">
-                <div>
-                  <p>{it.detail}</p>
-                  <div className="agent-actions">
-                    {it.actions.map((a, i) => (
-                      <button key={a.label} type="button" className={i === 0 ? 'agent-act primary' : 'agent-act'} onClick={() => resolve(it.id, a.done)}>
-                        {a.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-
-      <div className="agent-chat" aria-live="polite" ref={chatRef}>
-        {chat && (
-          <>
-            <p className="bubble me">{chat.q}</p>
-            <p className="bubble bot">{chat.a ?? <span className="typing"><i /><i /><i /></span>}</p>
-          </>
+        {mode === 'chat' && (
+          <button type="button" className="agent-new" onClick={newChat} title="New chat · back to today’s summary" aria-label="New chat">
+            <Ic.plus />
+          </button>
         )}
       </div>
 
-      <h3 className="agent-ask">Ask the Agent</h3>
-      <div className="agent-topics" role="tablist">
-        {Object.keys(topics).map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={t === topic} className={`agent-topic${t === topic ? ' on' : ''}`} onClick={() => setTopic(t)}>
-            {t}
-          </button>
-        ))}
-      </div>
-      <div className="agent-qs">
-        {topics[topic].map((s) => (
-          <button key={s} type="button" className="agent-q" onClick={() => ask(s)}>
-            <span>{s}</span>
-            <Ic.arrow />
-          </button>
-        ))}
-      </div>
+      {mode === 'home' && (
+        <div className="agent-home" key="home">
+          <p className="agent-hello">{greeting}</p>
+          <p className="agent-sub">{n ? `I found ${n} thing${n === 1 ? '' : 's'} to look at today.` : 'All clear for today. Nice work.'}</p>
+          <ul className="agent-list">
+            {items.map((it) => (
+              <li key={it.id} className="agent-item">
+                <button type="button" className="agent-item-btn" onClick={() => openInsight(it)}>
+                  <span className={`agent-dot ${it.tone}`} />
+                  <span className="agent-item-text">
+                    <strong>{it.title}</strong>
+                    <span>{it.sub}</span>
+                  </span>
+                  <span className="agent-chev">
+                    <Ic.right />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="agent-spacer" />
+          <h3 className="agent-ask">Ask the Agent</h3>
+          <div className="agent-topics" role="tablist">
+            {Object.keys(topics).map((t) => (
+              <button key={t} type="button" role="tab" aria-selected={t === topic} className={`agent-topic${t === topic ? ' on' : ''}`} onClick={() => setTopic(t)}>
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="agent-qs" key={topic}>
+            {topics[topic].map((s) => (
+              <button key={s} type="button" className="agent-q" onClick={() => ask(s)}>
+                <span>{s}</span>
+                <Ic.arrow />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {mode === 'typing' && (
+        <div className="agent-typing-state" key="typing">
+          <span className="agent-orb">
+            <Ic.sparkle />
+          </span>
+          <p>{scope ?? 'Ask me anything about your books.'}</p>
+          <small>Press Enter to send · Esc to clear</small>
+        </div>
+      )}
+
+      {mode === 'chat' && (
+        <div className="agent-thread" ref={threadRef} aria-live="polite" key="chat">
+          {msgs.map((m) =>
+            m.role === 'me' ? (
+              <p key={m.id} className="bubble me">
+                {m.text}
+              </p>
+            ) : (
+              <div key={m.id} className="bubble bot">
+                {m.reply ? (
+                  <Answer r={m.reply} done={m.done} onAct={(a) => act(m, a)} />
+                ) : (
+                  <span className="thinking">
+                    <span className="typing">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    Analysing your books…
+                  </span>
+                )}
+              </div>
+            ),
+          )}
+        </div>
+      )}
+
       <form
         className="agent-input"
         onSubmit={(e) => {
@@ -125,8 +260,15 @@ export default function AgentPanel({ greeting, insights, topics, answer, placeho
           ask(q)
         }}
       >
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} aria-label="Ask the agent" />
-        <button type="submit" aria-label="Send" disabled={!q.trim()}>
+        <input
+          ref={inputRef}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === 'Escape' && setQ('')}
+          placeholder={mode === 'chat' ? 'Ask a follow-up…' : placeholder}
+          aria-label="Ask the agent"
+        />
+        <button type="submit" aria-label="Send" disabled={!q.trim() || busy}>
           <Ic.up />
         </button>
       </form>

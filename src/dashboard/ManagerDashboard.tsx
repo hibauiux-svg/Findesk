@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
-import AgentPanel from './AgentPanel'
+import AgentPanel, { type Reply } from './AgentPanel'
 import CashFlow, { SERIES_COLORS } from './CashFlow'
 import Drawer, { type DrawerRow } from './Drawer'
 import { Ic } from './icons'
@@ -9,6 +9,7 @@ import Shell, { type NavItem } from './Shell'
 const NAV: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: Ic.grid },
   { id: 'agent', label: 'Agent', icon: Ic.sparkle, badge: 'Ai' },
+  { id: 'workspace', label: 'Workspace', icon: Ic.clients },
   { id: 'accounting', label: 'Accounting', icon: Ic.ledger, children: ['Sales', 'Purchases', 'Expenses', 'Chart of Accounts'] },
   { id: 'banking', label: 'Banking', icon: Ic.bank, children: ['Bank accounts', 'Reconciliation'] },
   { id: 'documents', label: 'Documents', icon: Ic.docs, children: ['All documents', 'Client requests'] },
@@ -36,6 +37,8 @@ const PENDING: DrawerRow[] = [
   { id: 'p1', title: 'Purchase · Sahara Foods', sub: 'Entered by Anu · waiting for your approval', right: '₹48,200', tag: { label: 'Awaiting approval', tone: 'blue' }, actions: [{ label: 'Approve', done: 'Approved purchase from Sahara Foods' }, { label: 'Return', done: 'Returned to Anu for correction' }] },
   { id: 'p2', title: 'Expense · Office rent (Nov)', sub: 'Entered by Rahul · bill attached', right: '₹65,000', tag: { label: 'Awaiting approval', tone: 'blue' }, actions: [{ label: 'Approve', done: 'Approved office rent' }, { label: 'Return', done: 'Returned to Rahul for correction' }] },
   { id: 'p3', title: 'Sale · Kochi Spice Co. INV-1051', sub: 'GST rate missing on 2 lines', right: '₹1,12,400', tag: { label: 'Needs correction', tone: 'red' }, actions: [{ label: 'Send back', done: 'Sent back with a note: add GST rate' }] },
+  { id: 'p5', title: 'Purchase · Metro Packaging', sub: 'Entered by Anu · bill attached', right: '₹31,860', tag: { label: 'Awaiting approval', tone: 'blue' }, actions: [{ label: 'Approve', done: 'Approved purchase from Metro Packaging' }, { label: 'Return', done: 'Returned to Anu for correction' }] },
+  { id: 'p6', title: 'Receipt · Meridian Traders', sub: 'Entered by Rahul · amount differs from bank by ₹500', right: '₹1,19,500', tag: { label: 'Needs correction', tone: 'red' }, actions: [{ label: 'Send back', done: 'Sent back with a note: check amount' }] },
   { id: 'p4', title: 'Payment · Blue Lotus Clinic', sub: 'Draft saved 2 days ago', right: '₹22,500', tag: { label: 'Draft', tone: 'gray' }, actions: [{ label: 'Remind owner', done: 'Reminder sent to the entry owner' }] },
 ]
 const UNMATCHED: DrawerRow[] = [
@@ -79,24 +82,141 @@ export default function ManagerDashboard() {
     { id: 'gst', title: 'GSTR-3B due 20 Dec', sub: '2 clients not ready yet', unread: false },
   ]
 
-  const answer = (q: string) => {
+  const L = (v: number) => `₹${v.toFixed(1)} L` // values are already in lakh
+  const signed = (v: number) => `${v >= 0 ? '+' : '−'}${L(Math.abs(v))}`
+  const NET = MONTHS.map((_, i) => +((REC_M[i] - PAY_M[i]) * f).toFixed(2))
+  const netBars = (from: number, to: number, hl: number) =>
+    MONTHS.slice(from, to + 1).map((m, k) => ({ label: m, value: NET[from + k], display: signed(NET[from + k]), hl: from + k === hl, tone: NET[from + k] >= 0 ? ('pos' as const) : ('neg' as const) }))
+
+  const answer = (q: string): string | Reply => {
     const s = q.toLowerCase()
-    const last = PAY_M.length - 2
-    const profit = (REC_M[last] - PAY_M[last]) * f
-    if (s.includes('last month')) return `Last month (Feb) you received ${lakh(REC_M[last] * f * 1e5)} and paid ${lakh(PAY_M[last] * f * 1e5)}, so net cash was ${profit >= 0 ? '+' : '−'}${lakh(Math.abs(profit) * 1e5)}. This is cash, not accrual profit — open Reports › Profit & Loss for the full view.`
-    if (s.includes('vs')) {
-      const a = (REC_M[11] - PAY_M[11]) * f
-      return `This month net cash is ${lakh(a * 1e5)} vs ${lakh(profit * 1e5)} last month — ${a > profit ? 'up' : 'down'} ${lakh(Math.abs(a - profit) * 1e5)}. Receipts rose while payments fell.`
+    const cur = 11
+    const last = 10
+    if (/(last month|previous month).*(profit|net|earn)|profit.*last month/.test(s) && !s.includes('vs')) {
+      const net = NET[last]
+      return {
+        text: `In ${MONTHS[last]} you received ${L(REC_M[last] * f)} and paid ${L(PAY_M[last] * f)}, so net cash was ${signed(net)}. ${net >= 0 ? 'Money coming in covered everything going out.' : 'You paid out more than you collected.'}`,
+        stats: [
+          { label: 'Receipts', value: L(REC_M[last] * f) },
+          { label: 'Payments', value: L(PAY_M[last] * f) },
+          { label: 'Net cash', value: signed(net), tone: net >= 0 ? 'up' : 'down' },
+        ],
+        bars: { title: 'Net cash · last 6 months', items: netBars(5, 10, last) },
+        note: 'This is cash profit (money in minus money out). Accrual profit, with unpaid invoices and bills, is in Reports › Profit & Loss.',
+        actions: [{ label: 'Open Profit & Loss', done: 'Opening Profit & Loss…' }],
+      }
     }
-    if (s.includes('most') || s.includes('earned')) {
-      const i = REC_M.indexOf(Math.max(...REC_M))
-      return `${MONTHS[i]} had the highest receipts at ${lakh(REC_M[i] * f * 1e5)}.`
+    if (s.includes('vs') || s.includes('compare') || (s.includes('this month') && /profit|net/.test(s))) {
+      const a = NET[cur]
+      const b = NET[last]
+      const d = a - b
+      return {
+        text: `This month net cash is ${signed(a)} against ${signed(b)} last month — ${d >= 0 ? 'up' : 'down'} ${L(Math.abs(d))}. Receipts ${REC_M[cur] > REC_M[last] ? 'rose' : 'fell'} by ${L(Math.abs(REC_M[cur] - REC_M[last]) * f)} while payments ${PAY_M[cur] < PAY_M[last] ? 'dropped' : 'rose'} by ${L(Math.abs(PAY_M[cur] - PAY_M[last]) * f)}.`,
+        stats: [
+          { label: MONTHS[cur], value: signed(a), tone: a >= 0 ? 'up' : 'down' },
+          { label: MONTHS[last], value: signed(b), tone: b >= 0 ? 'up' : 'down' },
+          { label: 'Change', value: signed(d), tone: d >= 0 ? 'up' : 'down' },
+        ],
+        rows: [
+          { label: 'Receipts', sub: `${MONTHS[last]} → ${MONTHS[cur]}`, value: `${L(REC_M[last] * f)} → ${L(REC_M[cur] * f)}`, tone: 'green' },
+          { label: 'Payments', sub: `${MONTHS[last]} → ${MONTHS[cur]}`, value: `${L(PAY_M[last] * f)} → ${L(PAY_M[cur] * f)}`, tone: 'red' },
+        ],
+        note: 'Main driver: Meridian Traders and Kochi Spice Co. paid their October invoices this month.',
+      }
     }
-    if (s.includes('receipt')) return `Receipts this month: ${inr(recs)}, up 8.2% on last month. ${inr(recv * 0.7)} of receivables is overdue.`
-    if (s.includes('payment') || s.includes('paid')) return `Payments this month: ${inr(pays)}. Biggest jump was January (${lakh(PAY_M[9] * f * 1e5)}) from annual vendor settlements.`
-    if (s.includes('tax') || s.includes('gst') || s.includes('itc')) return `₹14,400 of input tax credit is at risk: 4 purchase bills are missing in GSTR-2B. GSTR-3B is due 20 Dec.`
-    if (s.includes('overdue')) return `${inr(recv * 0.7)} receivable and ${inr(payb * 0.62)} payable is overdue.`
-    return `I can answer questions about profit, receipts, payments and tax for ${org}. Try one of the suggestions below.`
+    if (s.includes('most') || s.includes('best') || s.includes('highest') || s.includes('earned')) {
+      const i = NET.indexOf(Math.max(...NET))
+      const r = REC_M.indexOf(Math.max(...REC_M))
+      return {
+        text: `${MONTHS[i]} earned the most, with net cash of ${signed(NET[i])}. ${MONTHS[r]} had the highest receipts at ${L(REC_M[r] * f)}.`,
+        bars: { title: 'Net cash by month', items: netBars(0, 11, i) },
+        note: `Weakest month: ${MONTHS[NET.indexOf(Math.min(...NET))]} (${signed(Math.min(...NET))}) — annual vendor settlements were paid then.`,
+      }
+    }
+    if (s.includes('overdue') || s.includes('owe') || s.includes('pending')) {
+      return {
+        text: `${inr(recv * 0.7)} is overdue from customers and you owe ${inr(payb * 0.62)} in overdue bills. Collecting the top 3 customers alone would cover all overdue payables.`,
+        stats: [
+          { label: 'To collect', value: lakh(recv * 0.7), tone: 'up' },
+          { label: 'To pay', value: lakh(payb * 0.62), tone: 'down' },
+        ],
+        rows: [
+          { label: 'Meridian Traders', sub: '3 invoices · 45 days late', value: inr(186000 * f), tone: 'red' },
+          { label: 'Kochi Spice Co.', sub: 'INV-1051 · 32 days late', value: inr(112400 * f), tone: 'red' },
+          { label: 'Orion Textiles', sub: '2 invoices · 18 days late', value: inr(94300 * f), tone: 'amber' },
+        ],
+        actions: [{ label: 'Send reminders', done: 'Payment reminders sent to 3 customers' }],
+      }
+    }
+    if (s.includes('receipt') || s.includes('collect') || s.includes('income')) {
+      return {
+        text: `You received ${inr(recs)} this month, up 8.2% on last month. Three customers made up 58% of it.`,
+        stats: [
+          { label: 'This month', value: lakh(recs), tone: 'up' },
+          { label: 'Vs last month', value: '+8.2%', tone: 'up' },
+        ],
+        rows: [
+          { label: 'Meridian Traders', value: inr(240000 * f), tone: 'green' },
+          { label: 'Kochi Spice Co.', value: inr(162000 * f), tone: 'green' },
+          { label: 'Blue Lotus Clinic', value: inr(132000 * f), tone: 'green' },
+        ],
+        bars: { title: 'Receipts · last 6 months', items: MONTHS.slice(6).map((m, k) => ({ label: m, value: REC_M[6 + k] * f, display: L(REC_M[6 + k] * f), hl: 6 + k === cur })) },
+      }
+    }
+    if (s.includes('payment') || s.includes('paid') || s.includes('spend') || s.includes('expense')) {
+      return {
+        text: `You paid ${inr(pays)} this month. Rent and salaries are 61% of it. January was the biggest month (${L(PAY_M[9] * f)}) because of annual vendor settlements.`,
+        stats: [
+          { label: 'This month', value: lakh(pays), tone: 'down' },
+          { label: 'Vs last month', value: '+12.5%', tone: 'down' },
+        ],
+        rows: [
+          { label: 'Salaries', value: inr(372000 * f), tone: 'red' },
+          { label: 'Office rent', value: inr(143000 * f), tone: 'red' },
+          { label: 'Suppliers', value: inr(214000 * f), tone: 'amber' },
+          { label: 'Other', value: inr(116000 * f), tone: 'amber' },
+        ],
+      }
+    }
+    if (s.includes('tax') || s.includes('gst') || s.includes('itc') || s.includes('3b') || s.includes('2b')) {
+      return {
+        text: '₹14,400 of input tax credit is at risk because 4 purchase bills are missing in GSTR-2B. GSTR-3B for November is due on 20 Dec; 2 clients aren’t ready yet.',
+        stats: [
+          { label: 'ITC at risk', value: '₹14,400', tone: 'down' },
+          { label: 'GSTR-3B due', value: '20 Dec' },
+          { label: 'Days left', value: '14' },
+        ],
+        rows: [
+          { label: 'Sahara Foods', sub: '2 bills not in 2B', value: '₹7,200', tone: 'red' },
+          { label: 'Kochi Spice Co.', sub: '1 bill not in 2B', value: '₹4,500', tone: 'red' },
+          { label: 'Metro Packaging', sub: '1 bill not in 2B', value: '₹2,700', tone: 'amber' },
+        ],
+        actions: [{ label: 'Remind suppliers', done: 'Reminder drafted for 3 suppliers' }],
+      }
+    }
+    if (s.includes('cash') || s.includes('balance') || s.includes('bank')) {
+      return {
+        text: `Across both bank accounts you have ${inr(1834000 * f)}. At this month’s spending that covers about 2.2 months.`,
+        rows: [
+          { label: 'HDFC ••4521', sub: 'Statement till 14 Nov', value: inr(1212000 * f) },
+          { label: 'ICICI ••8830', sub: 'Statement till 30 Nov', value: inr(622000 * f) },
+        ],
+        note: 'HDFC balance may be out of date: the statement after 14 Nov hasn’t been uploaded.',
+      }
+    }
+    if (s.includes('duplicate')) {
+      return {
+        text: 'Two receipts of ₹20,000 were recorded against INV-1042 (Orion Textiles) on 26 Nov by different team members. The bank shows only one credit.',
+        rows: [
+          { label: 'Receipt by Anu', sub: '26 Nov, 11:02', value: '₹20,000', tone: 'amber' },
+          { label: 'Receipt by Rahul', sub: '26 Nov, 16:40', value: '₹20,000', tone: 'amber' },
+        ],
+        actions: [{ label: 'Merge entries', done: 'Duplicate merged — INV-1042 now has one receipt' }],
+      }
+    }
+    return {
+      text: `I couldn’t find an exact answer to “${q}”. I can analyse profit, cash and bank balances, receipts, payments, overdue amounts and GST for ${org}. Try asking, for example, “How much is overdue?”`,
+    }
   }
 
   return (
@@ -165,7 +285,7 @@ export default function ManagerDashboard() {
             <footer>
               <span className="pill bad">▲ +12.5%</span>
               <span className="stat-link">
-                Review <Ic.right />
+                Review {pending.length} <Ic.right />
               </span>
             </footer>
           </button>
@@ -224,11 +344,11 @@ export default function ManagerDashboard() {
               <div className="money-legend">
                 <span>
                   <i className="recv1" />
-                  70% Overdue <em>{lakh(recv * 0.7)}</em>
+                  Overdue <em>{lakh(recv * 0.7)}</em>
                 </span>
                 <span>
                   <i className="recv2" />
-                  30% Due soon <em>{lakh(recv * 0.3)}</em>
+                  Due soon <em>{lakh(recv * 0.3)}</em>
                 </span>
               </div>
             </section>
@@ -244,11 +364,11 @@ export default function ManagerDashboard() {
               <div className="money-legend">
                 <span>
                   <i className="pay1" />
-                  62% Overdue <em>{lakh(payb * 0.62)}</em>
+                  Overdue <em>{lakh(payb * 0.62)}</em>
                 </span>
                 <span>
                   <i className="pay2" />
-                  38% Due soon <em>{lakh(payb * 0.38)}</em>
+                  Due soon <em>{lakh(payb * 0.38)}</em>
                 </span>
               </div>
             </section>
@@ -312,10 +432,67 @@ export default function ManagerDashboard() {
           greeting={`Good morning, ${first}`}
           onToast={setToast}
           placeholder="Ask about profit, receipts, bills..."
+          scope={`Ask anything about ${org} — profit, cash flow, receivables, payables or GST. I’ll break it down with numbers.`}
           insights={[
-            { id: 'a1', tone: 'red', title: '4 bills missing in GSTR-2B', sub: '₹14,400 of your ITC is at risk', detail: 'Suppliers Sahara Foods (2), Kochi Spice Co. and Metro Packaging haven’t filed these bills. ITC can’t be claimed until they do.', actions: [{ label: 'Remind suppliers', done: 'Reminder drafted for 3 suppliers' }, { label: 'View bills', done: 'Opening the 4 bills…' }] },
-            { id: 'a2', tone: 'amber', title: 'Possible duplicate payment', sub: '₹20,000 on INV-1042', detail: 'Two receipts of ₹20,000 were recorded against INV-1042 by different team members on 26 Nov.', actions: [{ label: 'Merge entries', done: 'Duplicate merged — INV-1042 now has one receipt' }, { label: 'Not a duplicate', done: 'Marked as two separate payments' }] },
-            { id: 'a3', tone: 'blue', title: '12 entries need a bank statement', sub: 'HDFC ••4521, after 14 Nov', detail: 'The last HDFC statement ends on 14 Nov, so 12 entries after that date can’t be reconciled yet.', actions: [{ label: 'Request statement', done: 'Statement request sent to the accountant' }] },
+            {
+              id: 'a1',
+              tone: 'red',
+              title: '4 bills missing in GSTR-2B',
+              sub: '₹14,400 of your ITC is at risk',
+              detail: 'These suppliers haven’t filed 4 of your purchase bills yet, so the input tax credit can’t be claimed in GSTR-3B until they do.',
+              analysis: {
+                stats: [
+                  { label: 'ITC at risk', value: '₹14,400', tone: 'down' },
+                  { label: 'Bills', value: '4' },
+                  { label: 'Claim by', value: '20 Dec' },
+                ],
+                rows: [
+                  { label: 'Sahara Foods', sub: '2 bills · Oct', value: '₹7,200', tone: 'red' },
+                  { label: 'Kochi Spice Co.', sub: '1 bill · Oct', value: '₹4,500', tone: 'red' },
+                  { label: 'Metro Packaging', sub: '1 bill · Nov', value: '₹2,700', tone: 'amber' },
+                ],
+              },
+              actions: [
+                { label: 'Remind suppliers', done: 'Reminder drafted for 3 suppliers' },
+                { label: 'View bills', done: 'Opening the 4 bills…' },
+              ],
+            },
+            {
+              id: 'a2',
+              tone: 'amber',
+              title: 'Possible duplicate payment',
+              sub: '₹20,000 on INV-1042',
+              detail: 'Two receipts of ₹20,000 were recorded against INV-1042 (Orion Textiles) by different team members on 26 Nov. The bank shows only one credit.',
+              analysis: {
+                rows: [
+                  { label: 'Receipt by Anu', sub: '26 Nov, 11:02 · ICICI ••8830', value: '₹20,000', tone: 'amber' },
+                  { label: 'Receipt by Rahul', sub: '26 Nov, 16:40 · ICICI ••8830', value: '₹20,000', tone: 'amber' },
+                ],
+                note: 'If both stay, receivables will be understated by ₹20,000.',
+              },
+              actions: [
+                { label: 'Merge entries', done: 'Duplicate merged — INV-1042 now has one receipt' },
+                { label: 'Not a duplicate', done: 'Marked as two separate payments' },
+              ],
+            },
+            {
+              id: 'a3',
+              tone: 'blue',
+              title: '2 clients not ready for GSTR‑3B',
+              sub: 'Due 20 Dec · bank statements missing',
+              detail: 'GSTR-3B for November is due on 20 Dec. Two clients can’t be filed yet because their November bank statements haven’t been uploaded.',
+              analysis: {
+                stats: [
+                  { label: 'Ready', value: '6 of 8', tone: 'up' },
+                  { label: 'Days left', value: '14' },
+                ],
+                rows: [
+                  { label: 'Blue Lotus Clinic', sub: 'HDFC statement missing · Anu', value: 'Blocked', tone: 'red' },
+                  { label: 'Sahara Foods', sub: 'ICICI statement missing · Rahul', value: 'Blocked', tone: 'red' },
+                ],
+              },
+              actions: [{ label: 'Request statements', done: 'Statement requests sent to 2 clients' }],
+            },
           ]}
           topics={{
             Profit: ['What was the last month’s profit?', 'Profit this month vs last month', 'Which month earned the most?'],
