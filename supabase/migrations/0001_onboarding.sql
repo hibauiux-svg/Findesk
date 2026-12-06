@@ -173,6 +173,15 @@ begin
 end $$;
 
 -- ---------- Grants ----------
+-- Newer Supabase projects don't give the app access to new tables automatically.
+-- Row level security above still limits every query to the user's own data.
+grant usage on schema public to anon, authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, update on public.organizations to authenticated;
+grant select on public.organization_members to authenticated;
+grant select, insert, update on public.invitations to authenticated;
+grant execute on function public.is_org_member(uuid) to authenticated;
+grant execute on function public.is_org_admin(uuid) to authenticated;
 revoke all on function public.create_organization(text, text, text, text, text, text, text, boolean, text) from public, anon;
 grant execute on function public.create_organization(text, text, text, text, text, text, text, boolean, text) to authenticated;
 grant execute on function public.get_invitation(uuid) to anon, authenticated;

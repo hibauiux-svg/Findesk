@@ -18,6 +18,12 @@ select check_name, case when ok then '✅' else '❌' end as status, detail from
          coalesce((select n from p where tablename = x.t), 0) || ' found, ' || x.need || ' expected'
   from (values ('profiles', 2), ('organizations', 2), ('organization_members', 1), ('invitations', 3)) x(t, need)
   union all
+  select 3, 'App access to ' || x.t,
+         to_regclass('public.' || x.t) is not null and has_table_privilege('authenticated', to_regclass('public.' || x.t), x.priv),
+         case when to_regclass('public.' || x.t) is not null and has_table_privilege('authenticated', to_regclass('public.' || x.t), x.priv)
+              then 'logged-in users can ' || lower(x.priv) else 'missing — run 0003_table_access.sql' end
+  from (values ('profiles', 'UPDATE'), ('organizations', 'SELECT'), ('organization_members', 'SELECT'), ('invitations', 'INSERT')) x(t, priv)
+  union all
   select 4, 'Function: ' || x, exists (select 1 from f where proname = x),
          case when exists (select 1 from f where proname = x) then 'exists' else 'missing' end
   from unnest(array['handle_new_user', 'is_org_member', 'is_org_admin', 'create_organization', 'get_invitation', 'accept_invitation']) x
