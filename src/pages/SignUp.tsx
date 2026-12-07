@@ -194,7 +194,7 @@ export default function SignUp() {
                 clear('name')
               }}
               onBlur={() => blur('name', nameOk, 'Enter your full name.', name)}
-              placeholder="Priya Nair"
+              placeholder="Full name"
               autoComplete="name"
               autoFocus
               disabled={dim}
@@ -218,7 +218,7 @@ export default function SignUp() {
                 setExists(false)
               }}
               onBlur={() => blur('email', emailOk, 'Enter a valid work email, like name@company.com.', email)}
-              placeholder="priya@arctraders.com"
+              placeholder="Email address"
               autoComplete="email"
               disabled={dim}
             />
@@ -245,10 +245,11 @@ export default function SignUp() {
               clear('password')
             }}
             onBlur={() => setTouched((t) => ({ ...t, password: true }))}
-            placeholder="••••••••••"
+            placeholder="Use 8+ characters with a number and a symbol"
             autoComplete="new-password"
             disabled={dim}
           />
+          {(password || errors.password) && (
           <div id="su-su-pwhelp" className={`su-pwhelp${password ? ' active' : ''}`} aria-live="polite">
             <div className={`su-meter s${score}`} aria-hidden="true">
               {[1, 2, 3, 4].map((n) => (
@@ -285,6 +286,7 @@ export default function SignUp() {
               })}
             </ul>
           </div>
+          )}
         </div>
 
         {formError && (
@@ -295,11 +297,6 @@ export default function SignUp() {
 
         <Button type="submit" className="btn-primary btn-block auth-submit" loading={busy === 'form'} disabled={!!busy}>
           {busy === 'form' ? 'Creating account…' : 'Create account'}
-          {busy !== 'form' && (
-            <svg className="auth-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          )}
         </Button>
       </form>
 
@@ -325,9 +322,6 @@ export default function SignUp() {
 
       <p className="auth-switch">
         Already have an account? <Link to="/signin" className="link-strong">Sign in</Link>
-      </p>
-      <p className="auth-fine center">
-        By continuing you agree to FinDesk’s <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>.
       </p>
     </AuthFrame>
   )

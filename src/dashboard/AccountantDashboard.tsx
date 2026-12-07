@@ -91,7 +91,7 @@ export default function AccountantDashboard() {
     <Shell
       title={
         <>
-          My work <span className="sample-tag">Sample data</span>
+          My work
         </>
       }
       nav={[

@@ -396,3 +396,10 @@
 .app:not(.collapsed) { grid-template-columns: 276px 1fr; }
 .nav-item.sub-active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
 .nav-item.nav-child[aria-expanded='true'] { font-weight: 600; }
+
+/* KPI cards: keep titles and footers on one line like the design */
+.stat { padding: 20px 18px 18px; }
+.stat header { white-space: nowrap; font-size: 15.5px; letter-spacing: -0.2px; }
+.stat footer > * { white-space: nowrap; }
+.stat footer .pill { font-size: 14px; padding: 6px 10px; }
+.stat footer .stat-link { font-size: 15px; }

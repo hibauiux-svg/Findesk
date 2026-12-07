@@ -53,7 +53,7 @@ export default function OnboardingLayout({ steps, current, onSkip, children }: P
                   <span className="step-dot">{state === 'done' ? <Check /> : i + 1}</span>
                   <span className="step-text">
                     <strong>{s.title}</strong>
-                    <span>{state === 'current' ? s.subtitle : clickable ? `${s.subtitle} · Edit` : s.subtitle}</span>
+                    <span>{s.subtitle}</span>
                   </span>
                 </>
               )

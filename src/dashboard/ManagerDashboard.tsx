@@ -228,7 +228,7 @@ export default function ManagerDashboard() {
     <Shell
       title={
         <>
-          Overview <span className="sample-tag" title="You're seeing sample numbers until you connect your books">Sample data</span>
+          Overview
         </>
       }
       nav={NAV}
