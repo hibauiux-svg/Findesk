@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { supabase, supabaseAnonKey, supabaseUrl } from './supabase'
 import type { Invite, InvitePayload, Org, Role } from '../store'
 
 /* All Supabase calls used by onboarding live here, so pages stay simple. */
@@ -29,6 +29,8 @@ export const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 /** Plain-language messages for the errors people actually hit. */
 export function friendlyError(e: unknown): string {
   const msg = (e as { message?: string })?.message ?? String(e)
+  const off = /provider-off:(\w+)|unsupported provider|provider is not enabled/i.exec(msg)
+  if (off) return `${off[1] ? PROVIDER_NAME[off[1] as OAuthProvider] ?? 'This' : 'This'} sign-in isn’t switched on yet. Use your email, or ask your admin to enable it.`
   if (/already registered|already been registered/i.test(msg)) return 'An account with this email already exists. Sign in instead.'
   if (/invalid login credentials/i.test(msg)) return 'Email or password is incorrect.'
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first — check your inbox.'
@@ -56,10 +58,32 @@ export async function signIn(email: string, password: string) {
   if (error) throw error
 }
 
-export async function signInWithGoogle(redirectTo: string) {
-  const { error } = await db().auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
+export type OAuthProvider = 'google' | 'facebook' | 'apple'
+export const PROVIDER_NAME: Record<OAuthProvider, string> = { google: 'Google', facebook: 'Facebook', apple: 'Apple' }
+
+/** Which social logins are switched on in Supabase (Authentication > Sign In / Providers).
+    Returns null when it can't be checked, so the caller can still try. */
+export async function enabledProviders(): Promise<Partial<Record<OAuthProvider, boolean>> | null> {
+  if (!supabaseUrl || !supabaseAnonKey) return null
+  try {
+    const res = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseAnonKey } })
+    if (!res.ok) return null
+    const json = (await res.json()) as { external?: Record<string, boolean> }
+    return json.external ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Sends the browser to Google / Facebook / Apple. Throws a friendly error if that login isn't switched on. */
+export async function signInWithProvider(provider: OAuthProvider, redirectTo: string) {
+  const enabled = await enabledProviders()
+  if (enabled && enabled[provider] === false) throw new Error(`provider-off:${provider}`)
+  const { error } = await db().auth.signInWithOAuth({ provider, options: { redirectTo } })
   if (error) throw error
 }
+
+export const signInWithGoogle = (redirectTo: string) => signInWithProvider('google', redirectTo)
 
 export async function signOut() {
   await db().auth.signOut()
