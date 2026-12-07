@@ -178,3 +178,21 @@
   .auth-social { grid-template-columns: 1fr; }
   .su-rules { flex-wrap: wrap; gap: 10px 16px; }
 }
+
+/* ---------- Privacy / Terms pages ---------- */
+.legal { min-height: 100vh; background: #f6f6fb; }
+.legal-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px max(16px, calc(50% - 400px)); background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2; }
+.legal-top .auth-logo { margin: 0; }
+.legal-top nav { display: flex; align-items: center; gap: 6px; }
+.legal-top nav a { text-decoration: none; color: var(--text-2); font-weight: 500; font-size: 14.5px; padding: 8px 12px; border-radius: 8px; }
+.legal-top nav a.on { color: var(--primary); background: var(--primary-soft); }
+.legal-top nav a.legal-cta { background: var(--primary); color: #fff; }
+.legal-body { max-width: 800px; margin: 0 auto; padding: 40px 16px 80px; line-height: 1.6; color: var(--text-2); }
+.legal-body h1 { font-size: 34px; color: var(--text); margin: 0 0 6px; letter-spacing: -0.5px; }
+.legal-updated { margin: 0 0 20px; font-size: 14px; color: var(--muted); }
+.legal-intro { font-size: 17px; color: var(--text); margin: 0 0 12px; }
+.legal-body section { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 20px 24px; margin-top: 16px; }
+.legal-body h2 { font-size: 18px; color: var(--text); margin: 0 0 8px; }
+.legal-body ul { margin: 0; padding-left: 20px; }
+.legal-body li + li { margin-top: 6px; }
+@media (max-width: 599px) { .legal-top nav a:not(.legal-cta) { padding: 8px; } .legal-body h1 { font-size: 28px; } }

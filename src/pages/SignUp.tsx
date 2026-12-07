@@ -327,7 +327,7 @@ export default function SignUp() {
         Already have an account? <Link to="/signin" className="link-strong">Sign in</Link>
       </p>
       <p className="auth-fine center">
-        By continuing you agree to FinDesk’s <a href="#terms">Terms</a> and <a href="#privacy">Privacy Policy</a>.
+        By continuing you agree to FinDesk’s <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>.
       </p>
     </AuthFrame>
   )
