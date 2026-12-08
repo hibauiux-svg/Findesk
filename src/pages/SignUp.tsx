@@ -11,20 +11,6 @@ import { supabaseConfigured } from '../lib/supabase'
 import { friendlyError, PROVIDER_NAME, signInWithProvider, signUp, type OAuthProvider } from '../lib/api'
 import '../auth.css'
 
-const RULES: [string, (p: string) => boolean][] = [
-  ['8+ characters', (p) => p.length >= 8],
-  ['A number', (p) => /\d/.test(p)],
-  ['A symbol', (p) => /[^A-Za-z0-9]/.test(p)],
-]
-const STRENGTH = ['', 'Weak', 'Fair', 'Good', 'Strong']
-
-function strength(p: string) {
-  if (!p) return 0
-  let s = RULES.filter(([, ok]) => ok(p)).length
-  if (s === 3 && p.length >= 12) s = 4
-  return Math.max(1, s)
-}
-
 const SOCIAL: { id: OAuthProvider; icon: ReactNode }[] = [
   { id: 'google', icon: <GoogleG /> },
   { id: 'facebook', icon: <FacebookF /> },
@@ -62,7 +48,6 @@ export default function SignUp() {
   const [name, setName] = useState(editing ? state.user?.name ?? '' : '')
   const [email, setEmail] = useState(editing ? state.user?.email ?? '' : '')
   const [password, setPassword] = useState('')
-  const [touched, setTouched] = useState<Record<string, boolean>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<'' | 'form' | OAuthProvider>('')
   const [formError, setFormError] = useState('')
@@ -72,11 +57,9 @@ export default function SignUp() {
   const nameOk = name.trim().length >= 2
   const emailOk = isEmail(email)
   const pwOk = isStrongPassword(password)
-  const score = strength(password)
 
   const clear = (k: string) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e))
   const blur = (k: string, ok: boolean, msg: string, value: string) => {
-    setTouched((t) => ({ ...t, [k]: true }))
     if (value && !ok) setErrors((e) => ({ ...e, [k]: msg }))
   }
 
@@ -237,55 +220,21 @@ export default function SignUp() {
           <PasswordInput
             id="su-password"
             name="password"
-            aria-describedby="su-su-pwhelp"
+            aria-describedby={errors.password ? 'su-pwhelp' : undefined}
             invalid={!!errors.password}
             value={password}
             onChange={(e) => {
               setPassword(e.target.value)
               clear('password')
             }}
-            onBlur={() => setTouched((t) => ({ ...t, password: true }))}
             placeholder="Use 8+ characters with a number and a symbol"
             autoComplete="new-password"
             disabled={dim}
           />
-          {(password || errors.password) && (
-          <div id="su-su-pwhelp" className={`su-pwhelp${password ? ' active' : ''}`} aria-live="polite">
-            <div className={`su-meter s${score}`} aria-hidden="true">
-              {[1, 2, 3, 4].map((n) => (
-                <span key={n} className={n <= score ? 'on' : ''} />
-              ))}
-            </div>
-            {errors.password ? (
-              <p className="msg msg-error" role="alert">
-                {errors.password}
-              </p>
-            ) : password ? (
-              <p className={`su-pwlabel s${score}`}>
-                {STRENGTH[score]} password{score === 2 ? ' · add what’s missing below' : ''}
-              </p>
-            ) : (
-              <p className="su-pwhint">Use 8+ characters with a number and a symbol.</p>
-            )}
-            <ul className="su-rules">
-              {RULES.map(([label, ok]) => {
-                const met = ok(password)
-                return (
-                  <li key={label} className={met ? 'met' : touched.password && password ? 'miss' : ''}>
-                    <span className="su-dot" aria-hidden="true">
-                      {met && (
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M5 12l5 5L20 7" />
-                        </svg>
-                      )}
-                    </span>
-                    {label}
-                    <span className="sr-only">{met ? ' (done)' : ' (missing)'}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
+          {errors.password && (
+            <p id="su-pwhelp" className="msg msg-error" role="alert">
+              {errors.password}
+            </p>
           )}
         </div>
 

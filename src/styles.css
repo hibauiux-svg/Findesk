@@ -465,3 +465,7 @@ button.step-btn:hover .step-text span { color: #fff; text-decoration: underline;
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 .select option { color: var(--text); }
+
+/* Position text stays secondary until the row has an email */
+.invite-pos.unset .select { color: #a6aabb; }
+.invite-pos.unset .select option { color: var(--text); }

@@ -36,27 +36,6 @@
 
 /* Password strength */
 .auth-pw { margin-bottom: 20px !important; }
-.su-pwhelp { margin-top: 10px; }
-.su-meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; height: 4px; margin-bottom: 8px; opacity: 0.55; transition: opacity 0.2s; }
-.su-pwhelp.active .su-meter { opacity: 1; }
-.su-meter span { border-radius: 2px; background: #e4e6f2; transition: background 0.3s; }
-.su-meter.s1 span.on { background: var(--danger); }
-.su-meter.s2 span.on { background: #e0a100; }
-.su-meter.s3 span.on { background: #4fb47c; }
-.su-meter.s4 span.on { background: var(--success); }
-.su-pwhint, .su-pwlabel { font-size: 13px; margin: 0 0 8px; color: var(--muted); }
-.su-pwlabel { font-weight: 600; animation: fade-in 0.2s; }
-.su-pwlabel.s1 { color: var(--danger); }
-.su-pwlabel.s2 { color: #b07c00; }
-.su-pwlabel.s3, .su-pwlabel.s4 { color: #1e8a4b; }
-.su-pwhelp .msg { margin: 0 0 8px; }
-.su-rules { display: flex; gap: 18px; list-style: none; margin: 0; padding: 0; }
-.su-rules li { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted); transition: color 0.2s; }
-.su-rules li.met { color: #1e8a4b; font-weight: 600; }
-.su-rules li.miss { color: var(--danger); }
-.su-dot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #c3c7dd; display: grid; place-items: center; transition: background 0.2s, border-color 0.2s; }
-.su-rules li.met .su-dot { background: var(--success); border-color: var(--success); color: #fff; animation: pop 0.3s var(--ease) both; }
-.su-rules li.miss .su-dot { border-color: var(--danger); }
 
 .auth-form-error { margin: 0 0 14px; }
 .auth-submit { height: 52px; border-radius: 12px; font-size: 16px; font-weight: 600; margin-top: 4px; background: linear-gradient(90deg, #4f5cd8, var(--primary)); box-shadow: 0 6px 16px rgba(52, 65, 176, 0.22); }
@@ -176,7 +155,6 @@
   .auth-form-col { padding: 20px 12px 24px; }
   .showcase { display: none; }
   .auth-social { grid-template-columns: 1fr; }
-  .su-rules { flex-wrap: wrap; gap: 10px 16px; }
 }
 
 /* ---------- Privacy / Terms pages ---------- */

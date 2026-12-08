@@ -266,7 +266,7 @@ export default function Team() {
                 </p>
               )}
             </div>
-            <div className="invite-pos">
+            <div className={`invite-pos${r.email.trim() ? '' : ' unset'}`}>
               <Select aria-label={`Position ${i + 1}`} value={r.position} onChange={(e) => setRow(r.key, { position: e.target.value })} options={POSITIONS} />
             </div>
             <button
