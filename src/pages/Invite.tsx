@@ -89,7 +89,7 @@ function InviteForm({ token, invite, remote }: { token: string; invite: InvitePa
     const errs: Record<string, string> = {}
     if (!name.trim()) errs.name = 'Enter your name.'
     if (!isEmail(email)) errs.email = 'Enter a valid email address.'
-    if (!isStrongPassword(password)) errs.password = 'Use 8+ characters with a number and a symbol.'
+    if (!isStrongPassword(password)) errs.password = 'Use 8+ characters with a number.'
     setErrors(errs)
     if (Object.keys(errs).length) return
     if (remote) {
@@ -244,7 +244,7 @@ function InviteForm({ token, invite, remote }: { token: string; invite: InvitePa
         )}
 
         <div className="mt-lg">
-          <Field label="Create Password" error={errors.password} hint={isStrongPassword(password) ? '✓ Strong password' : 'Use 8+ characters with a number and a symbol.'}>
+          <Field label="Create Password" error={errors.password} hint={isStrongPassword(password) ? '✓ Strong password' : 'Use 8+ characters with a number.'}>
             {(id, d) => (
               <PasswordInput
                 id={id}

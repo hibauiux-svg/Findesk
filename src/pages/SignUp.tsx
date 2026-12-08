@@ -68,7 +68,7 @@ export default function SignUp() {
     const errs: Record<string, string> = {}
     if (!nameOk) errs.name = 'Enter your full name.'
     if (!emailOk) errs.email = 'Enter a valid work email, like name@company.com.'
-    if (!pwOk) errs.password = 'Use 8+ characters with a number and a symbol.'
+    if (!pwOk) errs.password = 'Use 8+ characters with a number.'
     setErrors(errs)
     setExists(false)
     if (Object.keys(errs).length) {
@@ -227,7 +227,7 @@ export default function SignUp() {
               setPassword(e.target.value)
               clear('password')
             }}
-            placeholder="Use 8+ characters with a number and a symbol"
+            placeholder="Use 8+ characters with a number"
             autoComplete="new-password"
             disabled={dim}
           />

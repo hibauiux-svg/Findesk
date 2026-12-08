@@ -111,4 +111,4 @@ export function nameFromEmail(email: string) {
 }
 
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())
-export const isStrongPassword = (v: string) => v.length >= 8 && /\d/.test(v) && /[^A-Za-z0-9]/.test(v)
+export const isStrongPassword = (v: string) => v.length >= 8 && /\d/.test(v)

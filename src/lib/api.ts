@@ -34,7 +34,7 @@ export function friendlyError(e: unknown): string {
   if (/already registered|already been registered/i.test(msg)) return 'An account with this email already exists. Sign in instead.'
   if (/invalid login credentials/i.test(msg)) return 'Email or password is incorrect.'
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first — check your inbox.'
-  if (/password should be/i.test(msg)) return 'Use 8+ characters with a number and a symbol.'
+  if (/password should be/i.test(msg)) return 'Use 8+ characters with a number.'
   if (/email rate limit/i.test(msg)) return 'We’ve sent too many sign-up emails in the last hour. Please try again later, or sign in if you already have an account.'
   if (/rate limit|only request this after/i.test(msg)) return 'Too many attempts. Please wait a minute and try again.'
   if (/invalid path specified/i.test(msg)) return 'Can’t reach the account server — the Supabase URL setting looks wrong. Please contact support.'
