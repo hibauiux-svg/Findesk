@@ -12,6 +12,7 @@ import { createInvites, createShareLink, friendlyError } from '../lib/api'
 const POSITIONS = ['Accountant', 'Team head', 'CA', 'Auditor', 'Finance Manager']
 
 interface Row extends Invite {
+  picked?: boolean
   key: number
 }
 
@@ -41,7 +42,7 @@ export default function Team() {
   const linkFor = (inv: Invite) =>
     `${window.location.origin}/invite/${encodeInvite({ org: orgName, inviter, inviterRole, name: nameFromEmail(inv.email), email: inv.email, role: inv.position })}`
 
-  const setRow = (key: number, patch: Partial<Invite>) => {
+  const setRow = (key: number, patch: Partial<Omit<Row, 'key'>>) => {
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)))
     setErrors((e) => ({ ...e, [key]: '' }))
   }
@@ -266,8 +267,8 @@ export default function Team() {
                 </p>
               )}
             </div>
-            <div className={`invite-pos${r.email.trim() ? '' : ' unset'}`}>
-              <Select aria-label={`Position ${i + 1}`} value={r.position} onChange={(e) => setRow(r.key, { position: e.target.value })} options={POSITIONS} />
+            <div className={`invite-pos${r.picked || r.email.trim() ? '' : ' unset'}`}>
+              <Select aria-label={`Position ${i + 1}`} value={r.position} onChange={(e) => setRow(r.key, { position: e.target.value, picked: true })} options={POSITIONS} />
             </div>
             <button
               type="button"
