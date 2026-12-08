@@ -418,16 +418,6 @@ export default function ManagerDashboard() {
                   </td>
                   <td className="num">+₹20,000</td>
                 </tr>
-                <tr className="clickable" onClick={() => setDrawer('pending')}>
-                  <td>25 Nov</td>
-                  <td>Office rent (Nov)</td>
-                  <td>Expense</td>
-                  <td>HDFC ••4521</td>
-                  <td>
-                    <span className="tag blue">Awaiting approval</span>
-                  </td>
-                  <td className="num">−₹65,000</td>
-                </tr>
               </tbody>
             </table>
           </section>

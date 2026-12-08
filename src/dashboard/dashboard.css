@@ -403,3 +403,10 @@
 .stat footer > * { white-space: nowrap; }
 .stat footer .pill { font-size: 14px; padding: 6px 10px; }
 .stat footer .stat-link { font-size: 15px; }
+
+/* Give Cash Flow the height it has in the design */
+.m-left { gap: 24px; }
+.money { padding: 16px 20px 14px; }
+.money header { margin-bottom: 12px; }
+.money-legend { margin-top: 10px; }
+.cashflow { min-height: 360px; }
