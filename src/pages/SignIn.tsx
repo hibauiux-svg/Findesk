@@ -2,7 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Field, PasswordInput, TextInput } from '../components/Field'
 import FitStage from '../components/FitStage'
-import { Illustration, Logo, Shield } from '../components/Icons'
+import { Logo } from '../components/Icons'
+import AuthShowcase from '../components/AuthShowcase'
+import '../auth.css'
+import '../onboarding.css'
 import { isEmail, useStore } from '../store'
 import { supabaseConfigured } from '../lib/supabase'
 import { friendlyError, loadWorkspace, signIn } from '../lib/api'
@@ -42,21 +45,18 @@ export default function SignIn() {
 
   return (
     <FitStage>
-    <div className="onb">
-      <aside className="onb-panel">
-        <Link to="/" className="onb-logo">
-          <Logo />
-        </Link>
-        <h1 className="onb-welcome">Welcome back</h1>
-        <p className="onb-lead">Pick up where you left off: requests, reviews and filings in one place.</p>
-        <Illustration />
-        <div className="onb-secure">
-          <Shield />
-          <span>Your data is encrypted.</span>
-        </div>
-      </aside>
+      <div className="auth onb">
+        <div className="auth-blob b1" aria-hidden="true" />
+        <div className="auth-blob b2" aria-hidden="true" />
+        <div className="auth-blob b3" aria-hidden="true" />
+        <div className="auth-card onb-card">
       <main className="onb-main">
-        <div className="onb-content">
+        <div className="onb-top">
+          <Link to="/" className="auth-logo" aria-label="FinDesk home">
+            <Logo light={false} />
+          </Link>
+        </div>
+        <div className="onb-content signin-body">
           <h2 className="title">Sign in</h2>
           <p className="subtitle">Use your work email.</p>
           <form className="form" onSubmit={submit} noValidate>
@@ -73,7 +73,9 @@ export default function SignIn() {
           </p>
         </div>
       </main>
-    </div>
+          <AuthShowcase />
+        </div>
+      </div>
     </FitStage>
   )
 }

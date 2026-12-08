@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import OnboardingLayout, { ADMIN_STEPS } from '../components/OnboardingLayout'
+import { RoleVisual } from '../components/OnbVisual'
 import Button from '../components/Button'
 import { Briefcase, Check, DocRupee, Wallet } from '../components/Icons'
 import { useStore, type Role as RoleT } from '../store'
@@ -18,6 +19,7 @@ export default function Role() {
   const { state, update } = useStore()
   const [role, setRole] = useState<RoleT | null>(state.role && ROLES.some((r) => r.id === state.role) ? state.role : null)
   const [busy, setBusy] = useState(false)
+  const [hover, setHover] = useState<RoleT | null>(null)
   const [error, setError] = useState('')
   const refs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -49,7 +51,7 @@ export default function Role() {
   }
 
   return (
-    <OnboardingLayout steps={ADMIN_STEPS} current={1} onSkip={() => nav('/onboarding/organization')}>
+    <OnboardingLayout steps={ADMIN_STEPS} current={1} onSkip={() => nav('/onboarding/organization')} visual={<RoleVisual role={hover ?? role} />}>
       <h2 className="title">What’s your role?</h2>
       <p className="subtitle narrow">We’ll tailor your setup, shortcuts and reports to how you work.</p>
       <div className="role-list" role="radiogroup" aria-label="Your role" onKeyDown={onKey}>
@@ -68,6 +70,8 @@ export default function Role() {
               className={`role-card${selected ? ' selected' : ''}`}
               style={{ animationDelay: `${80 + i * 70}ms` }}
               onClick={() => setRole(r.id)}
+              onMouseEnter={() => setHover(r.id)}
+              onMouseLeave={() => setHover(null)}
               onDoubleClick={save}
             >
               <span className="role-icon">{r.icon}</span>

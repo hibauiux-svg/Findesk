@@ -162,7 +162,7 @@ function InviteForm({ token, invite, remote }: { token: string; invite: InvitePa
   return (
     <OnboardingLayout steps={INVITE_STEPS} current={1}>
       <h2 className="title">You've been invited to {orgShort}</h2>
-      <p className="subtitle">
+      <p className="subtitle sm">
         {invite.inviter} added you to the team. Review the details and join.
       </p>
 
@@ -244,7 +244,7 @@ function InviteForm({ token, invite, remote }: { token: string; invite: InvitePa
         )}
 
         <div className="mt-lg">
-          <Field label="Create Password" error={errors.password} hint={isStrongPassword(password) ? '✓ Strong password' : 'Use 8+ characters with a number.'}>
+          <Field label="Create Password" error={errors.password}>
             {(id, d) => (
               <PasswordInput
                 id={id}
@@ -256,7 +256,7 @@ function InviteForm({ token, invite, remote }: { token: string; invite: InvitePa
                   setErrors((er) => ({ ...er, password: '' }))
                 }}
                 autoComplete="new-password"
-                placeholder="Password"
+                placeholder="Use 8+ characters with a number."
                 autoFocus
               />
             )}
