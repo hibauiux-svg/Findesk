@@ -174,17 +174,18 @@ export function OrgVisual({ name, gst }: { name?: string; gst?: boolean }) {
 }
 
 /* ---------- Team ---------- */
+// Oldest first; the feed starts showing Riya, Alvi, Dev and new items slide in on top.
 const ACTIVITY = [
-  { who: 'Riya', c: 'c1', text: 'Riya approved invoice #1042', sub: '₹1,18,000 · Sharma Steel' },
-  { who: 'Alvi', c: 'c2', text: 'Alvi reconciled 48 entries', sub: 'HDFC Current · Nov' },
   { who: 'Dev', c: 'c3', text: 'Dev uploaded 6 bills', sub: 'Auto-categorised' },
+  { who: 'Alvi', c: 'c2', text: 'Alvi reconciled 48 entries', sub: 'HDFC Current · Nov' },
+  { who: 'Riya', c: 'c1', text: 'Riya approved invoice #1042', sub: '₹1,18,000 · Sharma Steel' },
   { who: 'Sara', c: 'c1', text: 'Sara filed GSTR-1', sub: 'Nov return · on time' },
   { who: 'Arun', c: 'c2', text: 'Arun paid 3 vendors', sub: '₹2,40,500 · via NEFT' },
 ]
 
 export function TeamVisual({ invited = 0 }: { invited?: number }) {
   const n = useTicker(2600, ACTIVITY.length)
-  const rows = [0, 1, 2].map((k) => ACTIVITY[(n + k) % ACTIVITY.length])
+  const rows = [0, 1, 2].map((k) => ACTIVITY[(n + 2 + ACTIVITY.length - k) % ACTIVITY.length])
   const ago = ['2m', '9m', '21m']
   const online = 3 + invited
   return (
@@ -210,7 +211,7 @@ export function TeamVisual({ invited = 0 }: { invited?: number }) {
           </span>
         </div>
         {rows.map((r, i) => (
-          <div className={`ov-row tall${i === 0 ? ' fresh' : ''}`} key={`${n}-${i}`}>
+          <div className={`ov-row tall${i === 0 && n > 0 ? ' fresh' : ''}`} key={r.text}>
             <span className={`ov-av ${r.c}`}>{r.who[0]}</span>
             <span className="ov-who grow">
               <strong>{r.text}</strong>
@@ -239,8 +240,9 @@ export function JoinVisual() {
       setDone(SETUP.length)
       return
     }
-    // Fill the checklist one by one, hold, then run it again.
-    const t = window.setTimeout(() => setDone((d) => (d >= SETUP.length + 2 ? 0 : d + 1)), done === 0 ? 700 : 1100)
+    // Fill the checklist one by one, then stay complete.
+    if (done >= SETUP.length) return
+    const t = window.setTimeout(() => setDone((d) => d + 1), done === 0 ? 700 : 1000)
     return () => window.clearTimeout(t)
   }, [done])
   const shown = Math.min(done, SETUP.length)
@@ -257,8 +259,10 @@ export function JoinVisual() {
           <i style={{ width: `${pct}%` }} />
         </div>
         {SETUP.map((s, i) => (
-          <div className={`ov-row tall${i < shown ? ' ok' : ''}`} key={s.t}>
-            <span className="ov-tick">{i < shown && <Tick size={11} />}</span>
+          <div className={`ov-row tall step${i < shown ? ' ok' : ''}`} key={s.t}>
+            <span className="ov-tick">
+              <Tick size={12} />
+            </span>
             <span className="ov-who grow">
               <strong>{s.t}</strong>
               <span>{s.s}</span>
