@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 const DESIGN_H = 1024
 const MIN_DESIGN_W = 1280
 
-/** `fixed`: fill the screen at the designed 1440px width (content scrolls vertically). */
+/** `fixed`: fill the screen with the dashboard, no scrolling and no stretched sections. */
 export default function FitStage({ children, fixed = false, className = '' }: { children: ReactNode; fixed?: boolean; className?: string }) {
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
   useEffect(() => {
@@ -17,9 +17,9 @@ export default function FitStage({ children, fixed = false, className = '' }: { 
   if (vp.w < 900) return <div className="stage-mobile">{children}</div>
 
   if (fixed) {
-    // Always lay the page out at the designed 1440px width and fill the screen;
-    // the height follows the screen and the content area scrolls when it is taller.
-    const s = Math.min(Math.max(vp.w / 1440, 0.85), vp.h / 640)
+    // Fill the whole screen with no scrolling. The canvas is never shorter than 956px
+    // (so sections keep their designed sizes) and never narrower than the 1440px design.
+    const s = Math.min(vp.h / 956, vp.w / 1440)
     return (
       <div className={`stage-outer ${className}`}>
         <div className="stage" style={{ width: vp.w / s, height: vp.h / s, transform: `scale(${s})` }}>

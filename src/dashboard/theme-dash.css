@@ -386,3 +386,11 @@
 .v-grid { grid-template-rows: 160px 440px auto; gap: 20px 22px; }
 .v-grid .agent { position: static; align-self: stretch; height: auto; max-height: none; }
 .v-grid { grid-template-rows: 160px auto auto; } .v-team { padding-bottom: 12px; }
+
+/* ---------- Fit-to-screen (no scrolling) ---------- */
+.content { overflow: hidden; padding: 16px 24px 20px 23px; }
+.v-grid { height: 100%; grid-template-rows: 150px minmax(0, 1fr) auto; gap: 18px 22px; }
+.v-team { display: flex; flex-direction: column; min-height: 0; padding-bottom: 10px; }
+.v-rows > li { flex: 1 1 0; height: auto; min-height: 50px; max-height: 66px; }
+.v-ret-row { padding: 9px 16px; }
+.mod { overflow: hidden; }
