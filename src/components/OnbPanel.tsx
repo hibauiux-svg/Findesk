@@ -159,12 +159,15 @@ interface Props {
   current?: number
   role?: string | null
   invited?: number
+  /** Signup only: the name and email being typed, shown live on the quote card. */
+  person?: { name?: string; email?: string }
 }
 
-export default function OnbPanel({ scene, steps, current = 0, role, invited }: Props) {
+export default function OnbPanel({ scene, steps, current = 0, role, invited, person }: Props) {
   const total = steps?.length ?? 0
   const shown = Math.min(current + 1, total)
   return (
+    <div className="op-wrap">
     <aside className="op" aria-label="Setup progress">
       <div className="op-glow" aria-hidden="true" />
       <div className="op-stage" aria-hidden="true">
@@ -177,8 +180,8 @@ export default function OnbPanel({ scene, steps, current = 0, role, invited }: P
             “Introducing FinDesk, bringing your company’s finance work, people and decisions together in one trusted, professional space.”
           </blockquote>
           <figcaption>
-            <strong>Riya Menon</strong>
-            <span>Riya@gmail.com</span>
+            <strong>{person?.name?.trim() || 'Riya Menon'}</strong>
+            <span>{person?.email?.trim() || 'Riya@gmail.com'}</span>
           </figcaption>
         </figure>
       ) : (
@@ -219,7 +222,7 @@ export default function OnbPanel({ scene, steps, current = 0, role, invited }: P
           </div>
         )
       )}
-
+    </aside>
       <div className="op-secure">
         <span className="op-secure-ic">{Ico.shield}</span>
         <span>
@@ -227,6 +230,6 @@ export default function OnbPanel({ scene, steps, current = 0, role, invited }: P
           <span>Bank-grade security, always on</span>
         </span>
       </div>
-    </aside>
+    </div>
   )
 }

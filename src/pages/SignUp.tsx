@@ -18,7 +18,7 @@ const SOCIAL: { id: OAuthProvider; icon: ReactNode }[] = [
 ]
 
 /** Card + showcase frame shared by the sign-up states. */
-function AuthFrame({ children }: { children: ReactNode }) {
+function AuthFrame({ children, name, email }: { children: ReactNode; name?: string; email?: string }) {
   return (
     <FitStage>
       <div className="auth">
@@ -31,7 +31,7 @@ function AuthFrame({ children }: { children: ReactNode }) {
               {children}
             </div>
           </main>
-          <OnbPanel scene="signup" />
+          <OnbPanel scene="signup" person={{ name, email }} />
         </div>
       </div>
     </FitStage>
@@ -118,7 +118,7 @@ export default function SignUp() {
 
   if (sentTo) {
     return (
-      <AuthFrame>
+      <AuthFrame name={name} email={email}>
         <div className="auth-sent">
           <span className="auth-sent-icon" aria-hidden="true">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -145,7 +145,7 @@ export default function SignUp() {
 
   const dim = !!busy
   return (
-    <AuthFrame>
+    <AuthFrame name={name} email={email}>
       <h1 className="auth-title">Create your account</h1>
       <p className="auth-sub">Start with your work email. It takes less than a minute.</p>
 

@@ -251,3 +251,18 @@ body { background: var(--page); }
   mask: linear-gradient(#000 0 0), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='284' height='82'%3E%3Cpath d='M284 0A20 20 0 0 1 264 20L56 20A36 36 0 0 0 20 56L20 62A20 20 0 0 1 0 82L284 82Z'/%3E%3C/svg%3E") right bottom / 284px 82px no-repeat;
   mask-composite: exclude;
 }
+
+/* Cut the notch out of the panel itself (no dark hairline under the badge) */
+.op {
+  -webkit-mask: linear-gradient(#000 0 0), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='310' height='108'%3E%3Cpath d='M310 0L308 0A26 26 0 0 1 282 26L54 26A28 28 0 0 0 26 54L26 80A26 26 0 0 1 0 106L0 108L310 108Z'/%3E%3C/svg%3E") right -2px bottom -2px / 310px 108px no-repeat;
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='310' height='108'%3E%3Cpath d='M310 0L308 0A26 26 0 0 1 282 26L54 26A28 28 0 0 0 26 54L26 80A26 26 0 0 1 0 106L0 108L310 108Z'/%3E%3C/svg%3E") right -2px bottom -2px / 310px 108px no-repeat;
+  mask-composite: exclude;
+}
+.op-secure { background: transparent; }
+.op-secure::before, .op-secure::after { display: none; }
+.op-wrap { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.op-wrap > .op { flex: 1; }
+/* Badge sits exactly in the cut-out and overhangs the panel edge by 2px to hide sub-pixel seams */
+.op-secure { background: var(--page); right: -2px; bottom: -2px; width: 284px; height: 82px; padding: 0 22px 2px 22px; border-top-left-radius: 28px; }
+.op-quote figcaption > * { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
