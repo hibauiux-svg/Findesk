@@ -266,3 +266,4 @@ body { background: var(--page); }
 /* Badge sits exactly in the cut-out and overhangs the panel edge by 2px to hide sub-pixel seams */
 .op-secure { background: var(--page); right: -2px; bottom: -2px; width: 284px; height: 82px; padding: 0 22px 2px 22px; border-top-left-radius: 28px; }
 .op-quote figcaption > * { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+

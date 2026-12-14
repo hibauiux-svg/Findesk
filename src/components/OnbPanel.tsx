@@ -179,9 +179,10 @@ export default function OnbPanel({ scene, steps, current = 0, role, invited, per
           <blockquote>
             “Introducing FinDesk, bringing your company’s finance work, people and decisions together in one trusted, professional space.”
           </blockquote>
-          <figcaption>
-            <strong>{person?.name?.trim() || 'Riya Menon'}</strong>
-            <span>{person?.email?.trim() || 'Riya@gmail.com'}</span>
+          {/* Empty until the user types; space is kept so the card doesn't jump. */}
+          <figcaption aria-live="polite">
+            <strong>{person?.name?.trim() || '\u00a0'}</strong>
+            <span>{person?.email?.trim() || '\u00a0'}</span>
           </figcaption>
         </figure>
       ) : (
