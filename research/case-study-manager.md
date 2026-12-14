@@ -4,7 +4,7 @@
 
 Every business needs accounting. Behind every balance sheet and tax filing is a team of people entering transactions, checking bills, matching bank statements and chasing documents. Before any of it is filed, someone has to check that the team's work is right.
 
-My project is a **B2B product for managers and team leads in accounting teams**. It helps them review their team's work, find mismatches early and move work to CA approval and filing without checking every line by hand.
+My project is a **B2B product for the finance manager of a company**. The manager's main job is to review the work their accounting team does: data entry, bookkeeping, bank reconciliation, and GST and TDS preparation and filing. The product helps the manager check that work, find mismatches early and move it to CA approval and filing without checking every line by hand.
 
 ## Why I Chose This Area
 
@@ -12,7 +12,7 @@ Before I became a design student, I worked as an accountant. My job was numbers:
 
 Two records that should have matched did not, and I found out at the last minute, with the deadline already close. Sometimes I did the same check twice, because nobody on the team knew what was already done.
 
-In accounting teams, every piece of that work then goes to a team lead or manager to be checked before it can be filed. That review is where all of these problems finally land.
+In a company's finance team, every piece of that work then goes to the manager to be checked before it can be filed or closed. That review is where all of these problems finally land.
 
 None of this was about the numbers. It was about review and coordination: what has been checked, what is wrong, who must fix it and what happens next. Software already helped with the books. Very little helped the person checking them.
 
@@ -28,7 +28,9 @@ Accounting work is a team sport. One person almost never finishes it alone. In m
 - **Auditor** – a professional who examines financial records to verify their accuracy and compliance.
 - **CA (Chartered Accountant)** – a qualified finance professional who provides expert financial, accounting, tax and compliance oversight, and approves work before filing.
 
-The story always starts with the client and ends with a filing or a closing. In between, every piece of work passes through the team lead's or manager's review. That is where most problems finally show up.
+In this project, all of these roles work on the books of one company. The story always starts with a bill, an invoice or a bank entry, and ends with a filing or a closing. In between, every piece of work passes through the manager's review. That is where most problems finally show up.
+
+**The manager's job in one line:** the team enters data and prepares GST and TDS work; the manager reviews it, sends back what is wrong, and passes what is right to the CA for approval and filing.
 
 ## How I Did the Research
 
@@ -39,6 +41,8 @@ The story always starts with the client and ends with a filing or a closing. In 
 | 3 | Accounts and bookkeeping staff at a company group | Daily transactions, bill entry, day closing, month-end closing, bank reconciliation | Retail and ERP software |
 | 4 | Team leader at a chartered accountancy firm | Team checking, work allocation, client meetings, GST/TDS oversight | Excel, Tally, Datamate |
 
+Some of the people I spoke with work at CA firms, where the same review step happens for many companies. I designed for the version of this job inside one company: one finance manager reviewing their own team's work on that company's books. The review problem is the same in both places.
+
 You can see my full research board here:
 
 <https://www.figma.com/board/Ott3tIXxsvG5bpmRzIiHFa/Finance?node-id=0-1&t=W5hhApsIZwYgJDAe-1>
@@ -47,7 +51,7 @@ You can see my full research board here:
 
 Even though the roles were different, the work followed the same path every time:
 
-1. **Collect** – the client sends bills, statements and receipts.
+1. **Collect** – bills, invoices, bank statements and receipts come in from vendors, customers and banks.
 2. **Enter** – transactions go into Tally, Zoho or an ERP.
 3. **Verify** – the accountant checks records and tax details.
 4. **Reconcile** – bank balances are compared with the books.
@@ -65,11 +69,11 @@ The team leader described the day as meetings, supporting the team and, above al
 
 **How they cope today:** A checklist in Excel lists the team and their work. The manager opens each piece of work, checks it, and updates the sheet by hand.
 
-**Where this falls short:** Every item is checked one by one, so review time grows with the team and the number of clients. The checklist only records that something was checked, not what was wrong or what was sent back.
+**Where this falls short:** Every item is checked one by one, so review time grows with the size of the team and the number of entries. The checklist only records that something was checked, not what was wrong or what was sent back.
 
 ### 2: Mismatches are found late, at review
 
-GST records and accounting records can differ. Client data can have missing or wrong entries, and a missed cheque entry means the work has to be verified again. In my interviews, finding these mismatches was described as very hard, because it is all done manually.
+GST records and accounting records can differ. Incoming data can have missing or wrong entries, and a missed cheque entry means the work has to be verified again. In my interviews, finding these mismatches was described as very hard, because it is all done manually.
 
 **How they cope today:** They compare GST and accounting records by hand, verify details on GST and IT portals, find the wrong or missing entries and correct them. The manager checks the team's work again before it moves to the CA.
 
@@ -81,19 +85,19 @@ Because many people touch the same work, it is hard to know what is done, what i
 
 **How they cope today:** Separate Excel checklists and status sheets. A lot of the status stays in people's heads, so the manager asks around.
 
-**Where this falls short:** A manager cannot tell at a glance which client is ready for CA approval, which is stuck and who must act. Problems stay hidden until the deadline is close.
+**Where this falls short:** A manager cannot tell at a glance which check is ready for CA approval, which is stuck and who must act. Problems stay hidden until the deadline is close.
 
-### 4: Late client data pushes everything toward the review deadline
+### 4: Late documents push everything toward the review deadline
 
-Late client data came up in three of four interviews: client details arriving late, clients not responding, and bank statements arriving only when the head sends them. When the inputs arrive late, the work arrives at the manager late too.
+Late data came up in three of four interviews: details from parties arriving late, parties not responding, and bank statements arriving only when the head sends them. When the inputs arrive late, the work arrives at the manager late too.
 
-**How they cope today:** Accountants call clients again and again, and team leaders meet clients directly.
+**How they cope today:** Accountants call vendors and customers again and again, and managers step in and follow up directly.
 
 **Where this falls short:** Late inputs squeeze the time left for review. The manager ends up checking more work in fewer days.
 
 ### 5: The tools do not talk to each other well
 
-People use Excel, Tally, Zoho, ERP software and the client's own software together. The team leader described importing data into some software as very difficult, and said work with a client's difficult software takes extra time.
+People use Excel, Tally, Zoho, ERP software and other outside software together. The team leader described importing data into some software as very difficult, and said work in difficult outside software takes extra time.
 
 **How they cope today:** Excel acts as the bridge between tools. Checklists, templates and calculations live there, and data is moved from one system into another by hand.
 
@@ -121,31 +125,31 @@ So I asked one question: **for the manager, which problem comes first, and which
 
 ### Three problems that look similar, but are not
 
-|  | Reviewing the team's work by hand | Missing or late client documents | Tracking work and status |
+|  | Reviewing the team's work by hand | Missing or late documents from parties | Tracking work and status |
 |---|---|---|---|
 | **What it is** | Checking each team member's work line by line and finding mismatches | Bills, statements or receipts do not arrive, or arrive incomplete | Not knowing whose work is done, checked, sent back or waiting |
 | **Where it happens** | Review, the last step before CA approval | Start of the workflow (Collect) | Across the whole workflow |
 | **Whose pain it is** | The manager's directly | Mostly the accountant's and audit assistant's | The manager's, as a result of review living in Excel |
 | **Evidence in my interviews** | Named by the team leader as the most time-consuming and frustrating part; related manual checking in two other interviews | Raised in three of four interviews | Clear in the team leader interview (separate Excel sheets) |
-| **Cause or result?** | The manager's **bottleneck**. Every earlier problem surfaces here | A **cause** upstream, but it depends on clients, outside the firm's control | Mostly a **symptom** of review being done in Excel |
+| **Cause or result?** | The manager's **bottleneck**. Every earlier problem surfaces here | A **cause** upstream, but it depends on vendors, customers and banks, outside the team's control | Mostly a **symptom** of review being done in Excel |
 | **Business impact** | Delayed finalising, rework, mistakes slipping through under pressure | Filing delays, late fees, interest | Extra follow-up and confusion |
 
-**Reviewing the team's work.** This is the manager's core job and the step they named as the hardest. It happens inside the firm, so the product can change it end to end. If review becomes faster and catches mismatches earlier, much of the later rework and deadline pressure gets smaller.
+**Reviewing the team's work.** This is the manager's core job and the step they named as the hardest. It happens inside the company's finance team, so the product can change it end to end. If review becomes faster and catches mismatches earlier, much of the later rework and deadline pressure gets smaller.
 
 **Tracking comes with it, only as far as it helps review.** I will not build a general task manager. I will build just enough tracking to show whose work is where, what was sent back and what is ready for the CA.
 
-**Client documents come later.** They are an important cause, but they mainly affect the accountant and depend on clients responding. For the manager, the first win is making review itself reliable.
+**Documents from parties come later.** They are an important cause, but they mainly affect the accountant and depend on vendors, customers and banks responding. For the manager, the first win is making review itself reliable.
 
 ## The problem statement
 
-**Managers and team leads in accounting firms spend most of their time checking their team's GST, TDS and bookkeeping work before it goes to the CA and to audit. They check each item by hand against an Excel checklist, so mismatches are hard to find and are often caught late, close to the deadline. Because the checklist and status live in separate sheets, they also cannot see whose work is ready, what was sent back and what is waiting for CA approval. The result is slow review, rework under deadline pressure, and the risk of mistakes reaching filing, along with late fees and interest.**
+**Finance managers in companies spend most of their time checking their accounting team's data entry, bookkeeping, GST and TDS work before it goes to the CA and to audit. They check each item by hand against an Excel checklist, so mismatches are hard to find and are often caught late, close to the deadline. Because the checklist and status live in separate sheets, they also cannot see whose work is ready, what was sent back and what is waiting for CA approval. The result is slow review, rework under deadline pressure, and the risk of mistakes reaching filing, along with late fees and interest.**
 
 ### What this problem causes
 
-- **For the manager or team lead:** most of the day goes into line-by-line checking, with no quick way to see where problems are or which client is ready.
+- **For the manager or team lead:** most of the day goes into line-by-line checking, with no quick way to see where problems are or whether the month is ready.
 - **For the accountant:** mistakes come back late, close to the deadline, and must be fixed under pressure.
 - **For the CA:** work reaches approval late, with little time left to look at it properly.
-- **For the firm or the client:** delayed filing, with possible late fees and interest, and the risk of errors reaching the filing.
+- **For the company:** delayed filing, with possible late fees and interest, and the risk of errors reaching the filing.
 - **For the work that follows:** filing and month-end closing wait for review, so every later step starts late.
 
 ## How Each Finding Shaped the Design
@@ -155,7 +159,7 @@ So I asked one question: **for the manager, which problem comes first, and which
 | 1. Review is done by hand | A review workspace that replaces the Excel checklist, with clear stages up to CA approval |
 | 2. Mismatches are found late | Automatic checks that flag mismatches as exceptions, so the manager starts with what is wrong |
 | 3. The manager cannot see whose work is where | A team board showing each person's work, its stage and what is stuck |
-| 4. Late client data squeezes review time | "Waiting on client" shown on the board, so the manager can step in early |
+| 4. Late documents squeeze review time | "Waiting on party" shown on the board, so the manager can step in early |
 | 5. Tools do not talk to each other | A layer on top of Excel, Tally and Zoho, with easy import and export |
 | 6. Software feels complicated | Plain language, short flows, one next step per screen |
 
@@ -165,7 +169,7 @@ So I asked one question: **for the manager, which problem comes first, and which
 
 **How the product helps with review:**
 
-- Each client has a review checklist for the period: GST, TDS and bookkeeping items, each with an owner and a due date.
+- Each month has a review checklist: data entry, bank reconciliation, GST and TDS items, each with an owner and a due date.
 - Work moves through clear stages: **Prepared** by the team member → **Reviewed** by the manager → **Approved** by the CA.
 - For each item, the manager can mark it verified, or send it back with a comment that says what to fix.
 - Every review action is logged, so anyone can see what was checked, by whom and when.
@@ -189,21 +193,21 @@ So I asked one question: **for the manager, which problem comes first, and which
 
 **How the product helps with tracking work:**
 
-- One team board shows every client and task with its owner, stage and due date.
+- One team board shows every check and task with its owner, stage and due date.
 - Items that are stuck, sent back or overdue stand out.
-- A readiness view shows how close each client is to CA approval and filing.
+- A readiness view shows how close the month is to CA approval and filing.
 - Each role sees what it needs. The team member sees their tasks and what was sent back. The manager sees the whole team. The CA sees what is ready to approve.
 
 **What this replaces:** the separate status sheets and the habit of asking "where are we on this?"
 
-### Finding 4: Late client data squeezes review time
+### Finding 4: Late documents squeeze review time
 
 **What I learned:** When inputs arrive late, work reaches review late.
 
 **How the product helps:**
 
-- Now, indirectly: items waiting on the client are marked "Waiting on client" on the board, so the manager sees them early and can talk to the client before the deadline.
-- Later, directly: client document requests with reminders can be added, so the data arrives on time.
+- Now, indirectly: items waiting on a vendor, customer or bank are marked "Waiting on party" on the board, so the manager sees them early and can follow up before the deadline.
+- Later, directly: document requests to vendors and customers, with reminders, can be added, so the data arrives on time.
 
 ### Finding 5: Tools do not talk to each other
 
@@ -231,7 +235,7 @@ So I asked one question: **for the manager, which problem comes first, and which
 
 **Primary users – the people the product is built around**
 
-- Managers and team leads who review their team's work and finalise it for CA approval and audit.
+- Finance managers in companies who review their accounting team's work and finalise it for CA approval, filing and audit.
 
 **Daily users – the people whose work is reviewed**
 
@@ -241,6 +245,6 @@ So I asked one question: **for the manager, which problem comes first, and which
 **Secondary users – people who use it less often but still matter**
 
 - CAs and auditors who approve the reviewed work.
-- Finance managers who need to know the numbers are ready.
+- Business owners and directors who need to know the numbers are ready.
 
 ## Research to design
