@@ -12,6 +12,8 @@ export interface LoadChip {
   label: string
   value: string
   icon: ReactNode
+  /** Optional extra lines under the value, e.g. the members that were invited. */
+  detail?: string[]
 }
 
 interface Props {
@@ -87,6 +89,13 @@ export default function LoadingStage({ title, subtitle, stages, chips, ariaLabel
               <span className="ld-chip-text">
                 <span>{c.label}</span>
                 <strong>{c.value}</strong>
+                {c.detail && c.detail.length > 0 && (
+                  <ul className="ld-chip-list">
+                    {c.detail.map((d) => (
+                      <li key={d}>{d}</li>
+                    ))}
+                  </ul>
+                )}
               </span>
             </div>
           ))}
