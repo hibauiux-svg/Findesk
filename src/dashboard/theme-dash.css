@@ -282,3 +282,13 @@
 .v-ret-detail li { white-space: nowrap; }
 .v-ret-detail ol { gap: 12px; flex-wrap: nowrap; }
 .v-ret-acts .v-btn { white-space: nowrap; height: 30px; padding: 0 12px; }
+
+/* Fixed 1440x1024 frame: left gutter continues the sidebar colour, right gutter the page colour */
+.stage-outer.dash-stage { background: linear-gradient(to right, #fdf3ee var(--gutter, 0px), #f7f5f3 var(--gutter, 0px)); }
+/* Match the design's 241px sidebar */
+.app:not(.collapsed) { grid-template-columns: 241px 1fr; }
+.side { padding: 18px 14px; }
+.nav-item { font-size: 16px; gap: 10px; padding: 0 10px; }
+.side { padding: 18px 12px; }
+.nav-item { font-size: 15.5px; padding: 0 8px 0 10px; }
+.nav-label { overflow: visible; }

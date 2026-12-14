@@ -190,7 +190,7 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
   }
 
   return (
-    <FitStage>
+    <FitStage fixed className="dash-stage">
       <div className={`app${collapsed ? ' collapsed' : ''}`}>
         <aside className="side">
           <div className="side-top">
