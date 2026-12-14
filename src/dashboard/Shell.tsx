@@ -71,6 +71,8 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
   const [openSub, setOpenSub] = useState<string | null>(null)
   const [activeSub, setActiveSub] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const contentRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<{ section: string; leaf: string } | null>(null)
   useEffect(() => {
     const on = (e: Event) => {
@@ -83,6 +85,19 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
     window.addEventListener('findesk:open', on)
     return () => window.removeEventListener('findesk:open', on)
   }, [nav, bottomNav])
+  // Sections ease in as they scroll into view.
+  useEffect(() => {
+    const root = contentRef.current
+    if (!root) return
+    root.scrollTop = 0
+    setScrolled(false)
+    const els = Array.from(root.querySelectorAll<HTMLElement>('.v-grid > *, .mod > *'))
+    els.forEach((el) => el.classList.add('reveal'))
+    const io = new IntersectionObserver((entries) => entries.forEach((en) => en.isIntersecting && en.target.classList.add('in')), { root, threshold: 0.08 })
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [view])
+
   const goHome = () => {
     setView(null)
     setActive(nav[0].id)
@@ -209,7 +224,7 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
           </nav>
         </aside>
 
-        <div className="main">
+        <div className={`main${scrolled ? ' scrolled' : ''}`}>
           <header className="top">
             <h1 className="top-title">{view ? view.section : title}</h1>
             <div className="top-search" ref={searchRef}>
@@ -363,7 +378,7 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
               )}
             </div>
           </header>
-          <div className="content">
+          <div className="content" ref={contentRef} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}>
             {view ? <ModulePage key={view.section + view.leaf} section={view.section} leaf={view.leaf} onToast={setToast} onBack={goHome} /> : children}
           </div>
         </div>

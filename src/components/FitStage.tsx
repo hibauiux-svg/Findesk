@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 const DESIGN_H = 1024
 const MIN_DESIGN_W = 1280
 
-/** `fixed`: fill the screen without stretching the dashboard layout on wide monitors. */
+/** `fixed`: fill the screen at the designed 1440px width (content scrolls vertically). */
 export default function FitStage({ children, fixed = false, className = '' }: { children: ReactNode; fixed?: boolean; className?: string }) {
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
   useEffect(() => {
@@ -17,10 +17,9 @@ export default function FitStage({ children, fixed = false, className = '' }: { 
   if (vp.w < 900) return <div className="stage-mobile">{children}</div>
 
   if (fixed) {
-    // Fill the whole screen, but keep the canvas close to the designed 1440x1024 proportions:
-    // the canvas is at most ~1600 wide (wider screens scale up instead of stretching)
-    // and at least 900 tall (so cards never get squashed).
-    const s = Math.min(Math.max(vp.h / DESIGN_H, vp.w / 1600), vp.h / 900)
+    // Always lay the page out at the designed 1440px width and fill the screen;
+    // the height follows the screen and the content area scrolls when it is taller.
+    const s = Math.min(Math.max(vp.w / 1440, 0.85), vp.h / 640)
     return (
       <div className={`stage-outer ${className}`}>
         <div className="stage" style={{ width: vp.w / s, height: vp.h / s, transform: `scale(${s})` }}>
