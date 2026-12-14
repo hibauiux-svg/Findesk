@@ -53,6 +53,8 @@ export function TextInput({ invalid, valid, mono, className = '', ...rest }: Inp
 
 export function PasswordInput({ invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   const [show, setShow] = useState(false)
+  // "Show" only becomes active once 8 characters are typed, so the user can see the minimum is reached.
+  const ready = String(rest.value ?? '').length >= 8
   return (
     <div className="input-wrap">
       <input
@@ -61,7 +63,14 @@ export function PasswordInput({ invalid, ...rest }: InputHTMLAttributes<HTMLInpu
         aria-invalid={invalid || undefined}
         {...rest}
       />
-      <button type="button" className="input-action" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
+      <button
+        type="button"
+        className={`input-action${ready || show ? '' : ' is-off'}`}
+        disabled={!ready && !show}
+        onClick={() => setShow((s) => !s)}
+        aria-label={show ? 'Hide password' : ready ? 'Show password' : 'Show password (type 8 characters first)'}
+        title={ready || show ? undefined : 'Type at least 8 characters'}
+      >
         {show ? 'Hide' : 'Show'}
       </button>
     </div>

@@ -235,3 +235,19 @@ body { background: var(--page); }
 .role-card .role-icon { background: var(--orange-soft); color: var(--orange); }
 .role-card.selected .role-icon { background: var(--orange); color: #fff; }
 .link-underline { color: var(--orange); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Password "Show": inactive until 8 characters are typed */
+.input-action { color: var(--orange); transition: color 0.2s, opacity 0.2s, background 0.15s; }
+.input-action:hover { background: var(--orange-soft); }
+.input-action.is-off, .auth-fields .input-action.is-off { color: #b5aca6; cursor: default; }
+.input-action.is-off:hover { background: none; }
+
+/* Notch: the badge cuts into the panel; the glass card above it follows the same curve with a dark gap */
+.op { border-bottom-right-radius: 0; }
+.op-secure { box-sizing: border-box; width: 282px; height: 80px; white-space: nowrap; padding: 0 20px 0 22px; }
+.op-quote, .op-setup {
+  -webkit-mask: linear-gradient(#000 0 0), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='284' height='82'%3E%3Cpath d='M284 0A20 20 0 0 1 264 20L56 20A36 36 0 0 0 20 56L20 62A20 20 0 0 1 0 82L284 82Z'/%3E%3C/svg%3E") right bottom / 284px 82px no-repeat;
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='284' height='82'%3E%3Cpath d='M284 0A20 20 0 0 1 264 20L56 20A36 36 0 0 0 20 56L20 62A20 20 0 0 1 0 82L284 82Z'/%3E%3C/svg%3E") right bottom / 284px 82px no-repeat;
+  mask-composite: exclude;
+}
