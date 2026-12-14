@@ -20,11 +20,11 @@ export interface Member {
 }
 
 export const TEAM: Member[] = [
-  { id: 'alvi', name: 'Alvi Thomas', role: 'Accountant · GST', task: 'GSTR-1 · for November', taskSub: '186 sales invoices so far', done: 1, total: 4, unit: 'steps', step: true, stepName: 'Adding invoices', due: '11 Dec', dueSub: 'In 17 days', steps: ['Prepare data', 'Reconcile', 'Your review', 'File'] },
-  { id: 'rahul', name: 'Rahul Kumar', role: 'Accountant · Bank & TDS', task: 'TDS payment · for November', taskSub: '14 deductions recorded', done: 1, total: 4, unit: 'steps', step: true, stepName: 'Adding deductions', due: '7 Dec', dueSub: 'In 13 days', steps: ['Record deductions', 'Prepare challan', 'Your review', 'Pay'] },
-  { id: 'anu', name: 'Anu Joseph', role: 'Sales & purchase entries', task: 'Purchase entries · Nov', taskSub: '42 bills this month', done: 30, total: 42, unit: 'bills entered', due: '27 Nov', dueSub: 'In 3 days', steps: [] },
-  { id: 'meera', name: 'Meera Suresh', role: 'Accounts assistant', task: 'Bank reco · ICICI', taskSub: 'Waiting on ICICI statement', done: 120, total: 180, unit: 'entries matched', due: '25 Nov', dueSub: 'Tomorrow', dueTone: 'soon', steps: [] },
-  { id: 'joel', name: 'Joel Mathew', role: 'Accounts assistant', task: 'Expense entries · Nov', taskSub: 'All bills submitted', done: 64, total: 64, unit: 'expenses entered', due: '23 Nov', dueSub: 'Completed', dueTone: 'done', steps: [] },
+  { id: 'alvi', name: 'Alvi Thomas', role: 'Accountant', task: 'GSTR-1 · Nov', taskSub: '186 sales invoices', done: 1, total: 4, unit: 'steps', step: true, stepName: 'Adding invoices', due: '11 Dec', dueSub: 'In 17 days', steps: ['Prepare data', 'Reconcile', 'Your review', 'File'] },
+  { id: 'rahul', name: 'Rahul Kumar', role: 'Accountant', task: 'TDS payment · Nov', taskSub: 'Challan + entries', done: 1, total: 4, unit: 'steps', step: true, stepName: 'Adding deductions', due: '7 Dec', dueSub: 'In 13 days', steps: ['Record deductions', 'Prepare challan', 'Your review', 'Pay'] },
+  { id: 'anu', name: 'Anu Joseph', role: 'Accountant', task: 'Purchase entries · Nov', taskSub: '42 bills this month', done: 7, total: 10, unit: 'tasks', due: '27 Nov', dueSub: 'In 3 days', steps: [] },
+  { id: 'meera', name: 'Meera Suresh', role: 'Accounts assistant', task: 'Bank reco · ICICI', taskSub: 'Waiting on statement', done: 4, total: 9, unit: 'tasks', due: '25 Nov', dueSub: 'Tomorrow', dueTone: 'soon', steps: [] },
+  { id: 'joel', name: 'Joel Mathew', role: 'Accounts assistant', task: 'Expense entries · Nov', taskSub: 'All submitted', done: 8, total: 8, unit: 'tasks', due: '23 Nov', dueSub: 'Completed', dueTone: 'done', steps: [] },
 ]
 
 export function Ring({ pct, size = 34, label, done }: { pct: number; size?: number; label?: string; done?: boolean }) {
@@ -52,7 +52,6 @@ const openWorkspace = () => openModule('Workspace')
 
 export default function TeamProgress({ onToast, onAsk }: Props) {
   const [team, setTeam] = useState(TEAM)
-  const [q, setQ] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [note, setNote] = useState('')
 
@@ -66,12 +65,12 @@ export default function TeamProgress({ onToast, onAsk }: Props) {
   // Overall: 50 tracked tasks across the team this month.
   const doneTasks = 33 + team.filter((m) => m.done === m.total).length - 1
   const pct = doneTasks / 50
-  const shown = team.filter((m) => (m.name + m.task + m.role).toLowerCase().includes(q.toLowerCase()))
+  const shown = team
   const cur = team.find((m) => m.id === open)
 
   const label = (m: Member) => (m.step ? `${m.done}/${m.total}` : undefined)
-  const main = (m: Member) => (m.step ? `Step ${m.done} of ${m.total}` : `${m.done} of ${m.total}`)
-  const sub = (m: Member) => (m.step ? m.stepName : m.unit)
+  const main = (m: Member) => (m.step ? `Step ${m.done} of ${m.total}` : `${m.done} of ${m.total} done`)
+  const sub = (m: Member) => (m.total - m.done === 0 ? 'Nothing left' : `${m.total - m.done} left`)
 
   return (
     <section className="card v-team">
@@ -83,10 +82,6 @@ export default function TeamProgress({ onToast, onAsk }: Props) {
             {doneTasks} of 50 tasks done · {50 - doneTasks} left
           </p>
         </div>
-        <label className="v-search">
-          <Ic.search />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search member or task" aria-label="Search member or task" />
-        </label>
         <button type="button" className="v-btn" onClick={openWorkspace}>
           View all
         </button>
@@ -129,16 +124,7 @@ export default function TeamProgress({ onToast, onAsk }: Props) {
             </button>
           </li>
         ))}
-        {shown.length === 0 && <li className="v-empty">No one matches “{q}”.</li>}
       </ul>
-      <footer className="v-team-foot">
-        <span>
-          Showing {shown.length} of {team.length} team members
-        </span>
-        <button type="button" onClick={openWorkspace}>
-          Open workspace <Ic.arrow />
-        </button>
-      </footer>
 
       {cur && (
         <div className="drawer-wrap" onMouseDown={(e) => e.target === e.currentTarget && setOpen(null)}>

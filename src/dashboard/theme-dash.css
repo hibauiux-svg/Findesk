@@ -283,8 +283,6 @@
 .v-ret-detail ol { gap: 12px; flex-wrap: nowrap; }
 .v-ret-acts .v-btn { white-space: nowrap; height: 30px; padding: 0 12px; }
 
-/* Fixed 1440x1024 frame: left gutter continues the sidebar colour, right gutter the page colour */
-.stage-outer.dash-stage { background: linear-gradient(to right, #fdf3ee var(--gutter, 0px), #f7f5f3 var(--gutter, 0px)); }
 /* Match the design's 241px sidebar */
 .app:not(.collapsed) { grid-template-columns: 241px 1fr; }
 .side { padding: 18px 14px; }
@@ -292,3 +290,74 @@
 .side { padding: 18px 12px; }
 .nav-item { font-size: 15.5px; padding: 0 8px 0 10px; }
 .nav-label { overflow: visible; }
+
+/* ---------- v10 exact-match pass ---------- */
+.v-grid { grid-template-rows: 150px minmax(0, 1fr) auto; }
+.v-team { padding: 18px 20px 14px; }
+.v-team-head { margin-bottom: 12px; }
+.v-team-head h2, .v-ret-head h2 { font-size: 17px; }
+.v-team-head p { font-size: 12.5px; }
+.v-rows { display: flex; flex-direction: column; overflow: hidden; }
+.v-rows > li { flex: 1 1 0; min-height: 44px; max-height: 66px; display: flex; }
+.v-rows > li > .v-row { height: 100%; }
+.v-row strong { font-size: 14px; font-weight: 600; }
+.v-row small { font-size: 12.5px; }
+.v-who img { width: 38px; height: 38px; }
+.v-thead { padding: 8px 12px; font-size: 12px; }
+.v-ret { padding: 16px 20px 16px; }
+.v-ret-list { overflow: visible; flex: none; }
+.v-ret-row { padding: 10px 16px; }
+.v-ret-row strong { font-size: 14px; }
+.v-seg i { background: #8f8782; height: 5px; }
+.v-seg i.now { background: var(--orange); }
+.v-seg i.done { background: #1c1917; }
+.v-ret-list > li:last-child .v-seg i { background: #b8b0ab; }
+
+/* Money + owe cards */
+.v-money h2 { font-size: 16.5px; }
+.v-metric strong { font-size: 22px; }
+.v-owe header strong { font-size: 16px; }
+.v-owe header small { font-size: 12.5px; }
+.v-owe-val { font-size: 24px; font-weight: 700; }
+.v-owe-leg { font-size: 12px; }
+
+/* Top bar */
+.top-search input, .top-btn, .top-icon { background: #f2efec; border-color: transparent; }
+.top-add { border-radius: 14px; }
+.top { border-bottom-color: #ece6e2; }
+
+/* Sidebar */
+.side { background: linear-gradient(180deg, #fdf0e9 0%, #fcf4ef 100%); }
+.nav-item.active { border-radius: 14px; }
+
+/* Agent */
+.agent {
+  background:
+    radial-gradient(70% 45% at 85% 30%, rgba(240, 106, 53, 0.55), transparent 70%),
+    radial-gradient(80% 40% at 30% 0%, rgba(240, 106, 53, 0.7), transparent 70%),
+    linear-gradient(180deg, #2a1a12 0%, #161210 55%, #141210 100%);
+}
+.agent-logo { width: 38px; height: 38px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+.agent-logo img { width: 22px; height: 22px; }
+.agent-head h2 { font-size: 20px; }
+.agent-item { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.18); }
+.agent-item-text strong { font-size: 15px; }
+.agent-item-text span { color: rgba(255, 255, 255, 0.55); }
+.agent-dot.blue { background: #7c8cff; }
+.agent-topic, .agent-topic.on { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.18); }
+.agent-topic.on { background: rgba(255, 255, 255, 0.3); }
+.agent-q { background: rgba(255, 255, 255, 0.12); font-weight: 700; }
+.agent-input { border-color: var(--orange); background: rgba(0, 0, 0, 0.25); }
+.agent-input button { background: #fff; color: var(--orange); }
+.v-owe { gap: 8px; padding: 16px 20px; overflow: hidden; }
+.v-owe-bar { flex: none; height: 8px; }
+.v-owe-val { line-height: 1.15; }
+.agent { padding: 18px 18px 16px; }
+.agent-hello { margin-top: 16px; }
+.agent-sub { margin-bottom: 10px; }
+.agent-item-btn { padding: 9px 12px; }
+.agent-ask { margin: 6px 0 8px; }
+.agent-topics { margin-bottom: 8px; }
+.agent-qs { gap: 7px; margin-bottom: 10px; }
+.agent-q { padding: 9px 14px; }
+.agent-input button:disabled { opacity: 1; background: #fff; color: #f0a07c; }

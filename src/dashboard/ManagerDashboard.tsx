@@ -267,9 +267,9 @@ export default function ManagerDashboard() {
           </header>
           <div className="v-money-row">
             {[
-              { k: 'Receipts', v: inr(recs), d: '▲ 8.2%', t: 'up', q: 'Show receipts this month' },
-              { k: 'Payments', v: inr(pays), d: '▲ 12.5%', t: 'warn', q: 'Show payments this month' },
-              { k: 'Net cash', v: inr(recs - pays), d: '▼ 24% vs Oct', t: 'down', q: 'Profit this month vs last month' },
+              { k: 'Receipts', v: inr(recs), d: '▲ +8.2%', t: 'up', q: 'Show receipts this month' },
+              { k: 'Payments', v: inr(pays), d: '▲ +12.5%', t: 'warn', q: 'Show payments this month' },
+              { k: 'Net cash', v: inr(recs - pays), d: '▼ 24%', t: 'down', q: 'Profit this month vs last month' },
             ].map((m) => (
               <button key={m.k} type="button" className="v-metric" onClick={() => askAgent(m.q)} title="Ask the Agent to explain">
                 <span>{m.k}</span>
@@ -280,8 +280,8 @@ export default function ManagerDashboard() {
           </div>
         </section>
         {[
-          { id: 'recv', title: 'Receivables', sub: 'Customers owe you', total: recv, od: 0.7, ic: <Ic.out />, q: 'How much is overdue?' },
-          { id: 'pay', title: 'Payables', sub: 'You owe vendors', total: payb, od: 0.62, ic: <Ic.in />, q: 'Show payments this month' },
+          { id: 'recv', title: 'Payables', sub: 'Customers owe you', total: recv, od: 0.7, ov: 504000, ds: 216000, ic: <Ic.out />, q: 'How much is overdue?' },
+          { id: 'pay', title: 'Receivables', sub: 'You owe venders', total: recv, od: 0.62, ov: 303000, ds: 186000, ic: <Ic.in />, q: 'Show payments this month' },
         ].map((c) => (
           <button key={c.id} type="button" className={`v-owe ${c.id}`} onClick={() => askAgent(c.q)} title="Ask the Agent to explain">
             <header>
@@ -297,10 +297,10 @@ export default function ManagerDashboard() {
             </span>
             <span className="v-owe-leg">
               <span>
-                <b /> Overdue {lakh(c.total * c.od)}
+                <b /> Overdue {lakh(c.ov * f)}
               </span>
               <span>
-                <b className="soft" /> Due soon {lakh(c.total * (1 - c.od))}
+                <b className="soft" /> Due soon {lakh(c.ds * f)}
               </span>
             </span>
           </button>
