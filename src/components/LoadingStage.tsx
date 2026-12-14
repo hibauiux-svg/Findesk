@@ -5,7 +5,7 @@ import { Logo } from './Icons'
 import '../loading.css'
 
 /* Loading screen shown after onboarding (and after joining a team).
-   Bars bounce while work is in progress and settle into a rising chart at the end.
+   Bars bounce while work is in progress and settle into rising bars at the end.
    The chips recap what the person set up during onboarding and pop in one by one. */
 
 export interface LoadChip {
@@ -78,10 +78,6 @@ export default function LoadingStage({ title, subtitle, stages, chips, ariaLabel
               <span key={i} className={`b${i}`} style={{ ['--h' as string]: `${h}px` }} />
             ))}
           </div>
-          <svg className="ld-trend" width="220" height="190" viewBox="0 0 220 190" fill="none">
-            <path d="M6 150 L194 14" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" pathLength={1} />
-            <path d="M172 8 L196 12 L190 36" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
           <span className="ld-coin">₹</span>
           {chips.map((c, i) => (
             <div key={c.label} className={`ld-chip c${i}${pct >= (i + 1) * 25 ? ' on' : ''}`}>
