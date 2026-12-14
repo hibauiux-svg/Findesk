@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import OnboardingLayout, { ADMIN_STEPS } from '../components/OnboardingLayout'
-import { OrgVisual } from '../components/OnbVisual'
 import { Field, Select, TextInput } from '../components/Field'
 import Button from '../components/Button'
 import { useStore, type Org } from '../store'
@@ -103,7 +102,7 @@ export default function Organization() {
   }
 
   return (
-    <OnboardingLayout steps={ADMIN_STEPS} current={2} onSkip={() => nav('/onboarding/team')} wide visual={<OrgVisual name={org.name} gst={org.gstRegistered} />}>
+    <OnboardingLayout steps={ADMIN_STEPS} current={2} onSkip={() => nav('/onboarding/team')} wide>
       <h2 className="title">Set Up Organization profile</h2>
       <p className="subtitle narrow lg">Let's set up your Organization workspace with a few basic details.</p>
       <form onSubmit={submit} noValidate className="form form-compact">

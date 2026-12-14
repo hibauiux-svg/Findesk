@@ -36,6 +36,8 @@ interface Props {
   onToast: (t: string) => void
   /** Short description of what the agent can help with (shown while typing). */
   scope?: string
+  /** Ask a question from outside the panel (e.g. a card click). `n` changes on every ask. */
+  askSignal?: { q: string; n: number } | null
 }
 
 interface Msg {
@@ -111,7 +113,7 @@ function Answer({ r, done, onAct }: { r: Reply; done?: string; onAct: (a: AgentA
   )
 }
 
-export default function AgentPanel({ greeting, insights, topics, answer, placeholder, onToast, scope }: Props) {
+export default function AgentPanel({ greeting, insights, topics, answer, placeholder, onToast, scope, askSignal }: Props) {
   const [items, setItems] = useState(insights)
   const [topic, setTopic] = useState(Object.keys(topics)[0])
   const [q, setQ] = useState('')
@@ -161,12 +163,17 @@ export default function AgentPanel({ greeting, insights, topics, answer, placeho
     setQ('')
   }
 
+  useEffect(() => {
+    if (askSignal) send(askSignal.q, () => asReply(answer(askSignal.q)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askSignal?.n])
+
   const n = items.length
   return (
     <aside className={`agent mode-${mode}`} aria-label="FinDesk Agent">
       <div className="agent-head">
         <span className="agent-logo">
-          <Ic.sparkle />
+          <img src="/agent-icon.svg" alt="" />
         </span>
         <h2>FinDesk Agent</h2>
         {mode === 'chat' && (

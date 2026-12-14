@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import OnboardingLayout, { ADMIN_STEPS } from '../components/OnboardingLayout'
-import { TeamVisual } from '../components/OnbVisual'
 import { Select } from '../components/Field'
 import Button from '../components/Button'
 import { Check, CloseCircle, LinkIcon, Plus, PlusCircle, SlackIcon, Upload } from '../components/Icons'
@@ -205,7 +204,7 @@ export default function Team() {
   }
 
   return (
-    <OnboardingLayout steps={ADMIN_STEPS} current={3} onSkip={() => nav('/preparing')} visual={<TeamVisual invited={rows.filter((r) => isEmail(r.email)).length} />}>
+    <OnboardingLayout steps={ADMIN_STEPS} current={3} onSkip={() => nav('/preparing')} invited={rows.filter((r) => isEmail(r.email)).length}>
       <h2 className="title">Invite your team</h2>
       <p className="subtitle lg">Add the people who’ll work on your books. You can change roles or invite more people later.</p>
 

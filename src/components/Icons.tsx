@@ -1,8 +1,14 @@
 export const Logo = ({ light = true }: { light?: boolean }) => (
-  <span className="logo" style={{ color: light ? '#fff' : 'var(--primary)' }}>
+  <span className="logo" style={{ color: light ? '#fff' : 'var(--text)' }}>
     <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M6 28V13c0-4 2.5-7 7-7h13l-2.5 5H14c-1.3 0-2 .7-2 2v2h10l-2.5 5H12v8z" fill="#8F9BFF" />
-      <path d="M15 20l7-5v5z" fill="#5BD3A0" />
+      <defs>
+        <linearGradient id="fd-logo" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FF9A66" />
+          <stop offset="0.5" stopColor="#F06A35" />
+          <stop offset="1" stopColor="#D9461C" />
+        </linearGradient>
+      </defs>
+      <path d="M9.5 3h18.5l-2.2 6H15.6l-1.1 3.4h9.3l-2.1 5.6h-9.2L9.4 29H2.6l6-17.6C9.6 8.4 9.5 3 9.5 3z" fill="url(#fd-logo)" />
     </svg>
     FinDesk
   </span>

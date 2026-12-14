@@ -66,7 +66,7 @@ export default function LoadingStage({ title, subtitle, stages, chips, ariaLabel
       <div className="ld">
         <div className="ld-glow" aria-hidden="true" />
         <div className="ld-logo">
-          <Logo light={false} />
+          <Logo />
         </div>
 
         <div className={`ld-stage${done ? ' done' : ''}`} aria-hidden="true">

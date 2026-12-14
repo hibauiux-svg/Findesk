@@ -1,7 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import OnboardingLayout, { ADMIN_STEPS } from '../components/OnboardingLayout'
-import { RoleVisual } from '../components/OnbVisual'
 import Button from '../components/Button'
 import { Briefcase, Check, DocRupee, Wallet } from '../components/Icons'
 import { useStore, type Role as RoleT } from '../store'
@@ -51,7 +50,7 @@ export default function Role() {
   }
 
   return (
-    <OnboardingLayout steps={ADMIN_STEPS} current={1} onSkip={() => nav('/onboarding/organization')} visual={<RoleVisual role={hover ?? role} />}>
+    <OnboardingLayout steps={ADMIN_STEPS} current={1} onSkip={() => nav('/onboarding/organization')} role={hover ?? role}>
       <h2 className="title">What’s your role?</h2>
       <p className="subtitle narrow">We’ll tailor your setup, shortcuts and reports to how you work.</p>
       <div className="role-list" role="radiogroup" aria-label="Your role" onKeyDown={onKey}>

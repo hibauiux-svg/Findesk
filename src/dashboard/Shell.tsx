@@ -7,6 +7,7 @@ import { useStore } from '../store'
 import { supabaseConfigured } from '../lib/supabase'
 import { signOut } from '../lib/api'
 import { Ic } from './icons'
+import ModulePage from './ModulePage'
 
 export interface NavItem {
   id: string
@@ -28,14 +29,6 @@ export interface Notice {
   sub: string
   unread?: boolean
 }
-
-const initials = (s: string) =>
-  s
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join('')
 
 function useOutside(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null)
@@ -78,6 +71,23 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
   const [openSub, setOpenSub] = useState<string | null>(null)
   const [activeSub, setActiveSub] = useState<string | null>(null)
   const [collapsed, setCollapsed] = useState(false)
+  const [view, setView] = useState<{ section: string; leaf: string } | null>(null)
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ section: string; leaf: string }>).detail
+      const hit = [...nav, ...bottomNav].find((n) => n.label === d.section)
+      if (hit) setActive(hit.id)
+      setActiveSub(null)
+      setView(d)
+    }
+    window.addEventListener('findesk:open', on)
+    return () => window.removeEventListener('findesk:open', on)
+  }, [nav, bottomNav])
+  const goHome = () => {
+    setView(null)
+    setActive(nav[0].id)
+    setActiveSub(null)
+  }
   const [menu, setMenu] = useState<'' | 'fy' | 'add' | 'bell' | 'me' | 'search'>('')
   const [q, setQ] = useState('')
   const [read, setRead] = useState<Set<string>>(new Set())
@@ -105,7 +115,7 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
         onClick={() => {
           setActive(n.id)
           setActiveSub(key)
-          setToast(`${key} opens in the next build step.`)
+          setView({ section: n.label, leaf: path[path.length - 1] })
         }}
       >
         <span className="nav-label">{path[path.length - 1]}</span>
@@ -125,11 +135,19 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
           aria-expanded={n.children ? isOpen : undefined}
           onClick={() => {
             if (n.children) setOpen(isOpen ? null : n.id)
-            else if (n.id === 'agent') document.querySelector<HTMLInputElement>('.agent-input input')?.focus()
+            else if (n.id === 'agent') {
+              goHome()
+              window.setTimeout(() => {
+                const el = document.querySelector<HTMLInputElement>('.agent-input input')
+                el?.focus()
+                el?.closest('.agent')?.classList.add('pulse')
+                window.setTimeout(() => el?.closest('.agent')?.classList.remove('pulse'), 900)
+              }, 60)
+            } else if (n.id === nav[0].id) goHome()
             else {
               setActive(n.id)
               setActiveSub(null)
-              if (n.id !== nav[0].id) setToast(`${n.label} opens in the next build step.`)
+              setView({ section: n.label, leaf: n.label })
             }
           }}
         >
@@ -193,7 +211,7 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
 
         <div className="main">
           <header className="top">
-            <h1 className="top-title">{title}</h1>
+            <h1 className="top-title">{view ? view.section : title}</h1>
             <div className="top-search" ref={searchRef}>
               <span className="top-search-ic">
                 <Ic.search />
@@ -218,7 +236,10 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
                       type="button"
                       className="pop-row"
                       onClick={() => {
-                        setToast(`Opening ${r.label}…`)
+                        if (r.kind === 'Report') {
+                          setActive('reports')
+                          setView({ section: 'Reports', leaf: r.label })
+                        } else setToast(`Opening ${r.label}…`)
                         setQ('')
                         close()
                       }}
@@ -273,7 +294,9 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
                       role="menuitem"
                       className="pop-row simple"
                       onClick={() => {
-                        setToast(`New ${o.toLowerCase()} form opens in the next build step.`)
+                        setActive('accounting')
+                        setView({ section: 'Accounting', leaf: o === 'Sale' ? 'Sales' : o + 's' })
+                        setToast(`New ${o.toLowerCase()} — fill in the details and submit for approval`)
                         close()
                       }}
                     >
@@ -309,12 +332,14 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
             </div>
             <div className="pop-wrap" ref={meRef}>
               <button type="button" className="avatar-btn" aria-label="Account menu" onClick={() => setMenu(menu === 'me' ? '' : 'me')}>
-                {initials(name) || 'U'}
+                <img src="/team/priya.jpg" alt="" />
               </button>
               {menu === 'me' && (
                 <div className="pop right wide">
                   <div className="me">
-                    <span className="avatar-btn big">{initials(name) || 'U'}</span>
+                    <span className="avatar-btn big">
+                      <img src="/team/priya.jpg" alt="" />
+                    </span>
                     <div>
                       <strong>{name}</strong>
                       <span>{state.user?.email}</span>
@@ -338,7 +363,9 @@ export default function Shell({ title, nav, bottomNav, searchItems, notices, add
               )}
             </div>
           </header>
-          <div className="content">{children}</div>
+          <div className="content">
+            {view ? <ModulePage key={view.section + view.leaf} section={view.section} leaf={view.leaf} onToast={setToast} onBack={goHome} /> : children}
+          </div>
         </div>
         {toast && <Toast message={toast} onDone={clearToast} />}
       </div>

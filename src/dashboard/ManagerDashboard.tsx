@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useStore } from '../store'
 import AgentPanel, { type Reply } from './AgentPanel'
-import CashFlow, { SERIES_COLORS } from './CashFlow'
+import TeamProgress, { TEAM } from './TeamProgress'
+import Returns from './Returns'
 import Drawer, { type DrawerRow } from './Drawer'
 import { Ic } from './icons'
 import Shell, { type NavItem } from './Shell'
@@ -9,6 +10,7 @@ import Shell, { type NavItem } from './Shell'
 const NAV: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: Ic.grid },
   { id: 'agent', label: 'Agent', icon: Ic.sparkle, badge: 'Ai' },
+  { id: 'review', label: 'Review', icon: Ic.review, children: ['My Submissions', 'Work Status', 'Returned for Correction', 'Pending Approval', 'Approved'] },
   { id: 'workspace', label: 'Workspace', icon: Ic.clients },
   {
     id: 'accounting',
@@ -20,7 +22,6 @@ const NAV: NavItem[] = [
   { id: 'documents', label: 'Documents', icon: Ic.docs, children: ['Bills & Invoices', 'Receipts', 'Documents', 'Import Data'] },
   { id: 'tax', label: 'Tax & Compliance', icon: Ic.tax, children: ['GST', 'TDS', 'Tax Tasks', 'Filing Status'] },
   { id: 'reports', label: 'Reports', icon: Ic.reports, children: ['Trial Balance', 'Profit & Loss', 'Balance Sheet', 'General Ledger', 'Receivables', 'Payables'] },
-  { id: 'review', label: 'Review', icon: Ic.review, children: ['My Submissions', 'Work Status', 'Returned for Correction', 'Pending Approval', 'Approved'] },
 ]
 const BOTTOM: NavItem[] = [
   { id: 'settings', label: 'Settings', icon: Ic.settings },
@@ -30,9 +31,6 @@ const BOTTOM: NavItem[] = [
 const MONTHS = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar']
 const PAY_M = [2.6, 3.8, 3.4, 2.6, 4.0, 5.4, 2.9, 5.6, 3.9, 10.6, 5.8, 4.4]
 const REC_M = [4.2, 5.6, 5.0, 4.0, 4.4, 2.5, 2.7, 5.4, 6.8, 5.9, 4.3, 6.4]
-const WEEKS = ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9', 'W10', 'W11', 'W12']
-const PAY_W = [1.1, 0.8, 1.6, 1.2, 0.9, 2.1, 1.4, 1.0, 1.8, 1.3, 2.4, 1.7]
-const REC_W = [1.4, 1.2, 1.1, 1.9, 1.5, 1.3, 2.0, 1.6, 1.2, 2.2, 1.8, 2.3]
 const FY_FACTOR: Record<string, number> = { 'FY 2026-27': 1, 'FY 2025-26': 0.86, 'FY 2024-25': 0.74 }
 
 const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN')
@@ -55,7 +53,8 @@ const UNMATCHED: DrawerRow[] = [
 export default function ManagerDashboard() {
   const { state } = useStore()
   const [fy, setFy] = useState('FY 2026-27')
-  const [mode, setMode] = useState<'Weekly' | 'Monthly'>('Monthly')
+  const [ask, setAsk] = useState<{ q: string; n: number } | null>(null)
+  const askAgent = (q: string) => setAsk((a) => ({ q, n: (a?.n ?? 0) + 1 }))
   const [toast, setToast] = useState('')
   const [drawer, setDrawer] = useState<'' | 'pending' | 'unmatched'>('')
   const [pending, setPending] = useState(PENDING)
@@ -64,22 +63,12 @@ export default function ManagerDashboard() {
   const f = FY_FACTOR[fy]
   const first = state.user?.name?.split(' ')[0] || 'there'
   const org = state.org?.name || 'your organization'
-  const yearStart = Number(fy.slice(3, 7))
-
-  const chart = useMemo(
-    () =>
-      mode === 'Monthly'
-        ? { labels: MONTHS, pay: PAY_M.map((v) => +(v * f).toFixed(1)), rec: REC_M.map((v) => +(v * f).toFixed(1)), label: (i: number) => `${MONTHS[i]} ${i < 9 ? yearStart : yearStart + 1}` }
-        : { labels: WEEKS, pay: PAY_W.map((v) => +(v * f).toFixed(1)), rec: REC_W.map((v) => +(v * f).toFixed(1)), label: (i: number) => `Week ${i + 1} of the last 12` },
-    [mode, f, yearStart],
-  )
 
   const pays = 845000 * f
   const recs = 920000 * f
   const recv = 720100 * f
   const payb = 489000 * f
   const pendingBase = 28 - (PENDING.length - pending.length)
-  const unmatchedBase = 16 - (UNMATCHED.length - unmatched.length)
 
   const notices = [
     ...state.invites.map((i, n) => ({ id: 'inv' + n, title: `${i.email} hasn't joined yet`, sub: `Invited as ${i.position} · link sent today`, unread: true })),
@@ -209,6 +198,25 @@ export default function ManagerDashboard() {
         note: 'HDFC balance may be out of date: the statement after 14 Nov hasn’t been uploaded.',
       }
     }
+    const who = TEAM.find((m) => s.includes(m.name.split(' ')[0].toLowerCase()))
+    if (who || s.includes('team') || s.includes('working on')) {
+      if (who) {
+        const left = who.total - who.done
+        return {
+          text: `${who.name} is on ${who.task}. ${who.step ? `Step ${who.done} of ${who.total} (${who.stepName?.toLowerCase()})` : `${who.done} of ${who.total} ${who.unit}`} · due ${who.due} (${who.dueSub.toLowerCase()}). ${left ? `${left} ${who.step ? 'steps' : 'left'} to go.` : 'All done.'}`,
+          stats: [
+            { label: 'Done', value: `${who.done}/${who.total}`, tone: left ? 'neutral' : 'up' },
+            { label: 'Due', value: who.due },
+          ],
+          note: who.taskSub,
+          actions: [{ label: `Message ${who.name.split(' ')[0]}`, done: `Asked ${who.name.split(' ')[0]} for an update` }],
+        }
+      }
+      return {
+        text: '33 of 50 team tasks are done this month. Meera’s ICICI reconciliation is due tomorrow and is waiting on the bank statement.',
+        rows: TEAM.map((m) => ({ label: m.name, sub: m.task, value: m.step ? `Step ${m.done}/${m.total}` : `${m.done}/${m.total}`, tone: m.done === m.total ? 'green' : m.dueTone === 'soon' ? 'amber' : undefined })),
+      }
+    }
     if (s.includes('duplicate')) {
       return {
         text: 'Two receipts of ₹20,000 were recorded against INV-1042 (Orion Textiles) on 26 Nov by different team members. The bank shows only one credit.',
@@ -251,179 +259,58 @@ export default function ManagerDashboard() {
       toast={toast}
       setToast={setToast}
     >
-      <div className="m-grid">
-        <section className="stats">
-          <article className="stat">
-            <header>
-              <span className="stat-ic">
-                <Ic.out />
-              </span>
-              Total Payments
-            </header>
-            <p className="stat-val">{inr(pays)}</p>
-            <footer>
-              <span className="pill up">▲ +12.5%</span>
-              <span className="muted">vs last month</span>
-            </footer>
-          </article>
-          <article className="stat">
-            <header>
-              <span className="stat-ic">
-                <Ic.in />
-              </span>
-              Total Receipts
-            </header>
-            <p className="stat-val">{inr(recs)}</p>
-            <footer>
-              <span className="pill up">▲ +8.2%</span>
-              <span className="muted">vs last month</span>
-            </footer>
-          </article>
-          <button type="button" className="stat stat-btn" onClick={() => setDrawer('pending')}>
-            <header>
-              <span className="stat-ic">
-                <Ic.clock />
-              </span>
-              Pending Transactions
-            </header>
-            <p className="stat-val">{pendingBase}</p>
-            <footer>
-              <span className="pill bad">▲ +12.5%</span>
-              <span className="stat-link">
-                Review {pending.length} <Ic.right />
-              </span>
-            </footer>
-          </button>
-          <button type="button" className="stat stat-btn" onClick={() => setDrawer('unmatched')}>
-            <header>
-              <span className="stat-ic">
-                <Ic.swap />
-              </span>
-              Unmatched Transactions
-            </header>
-            <p className="stat-val">{unmatchedBase}</p>
-            <footer>
-              <span className="pill bad">▲ +50.0%</span>
-              <span className="stat-link">
-                Match now <Ic.right />
-              </span>
-            </footer>
-          </button>
-        </section>
-
-        <div className="m-left">
-          <section className="card cashflow">
-            <header className="card-head">
-              <h2>Cash Flow</h2>
-              <div className="legend">
-                <span>
-                  <i style={{ background: SERIES_COLORS.PAY }} />
-                  Payments
-                </span>
-                <span>
-                  <i style={{ background: SERIES_COLORS.REC }} />
-                  Receipts
-                </span>
-              </div>
-              <div className="seg" role="tablist" aria-label="Period">
-                {(['Weekly', 'Monthly'] as const).map((m) => (
-                  <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
-                    {m}
-                  </button>
-                ))}
-              </div>
-            </header>
-            <CashFlow labels={chart.labels} payments={chart.pay} receipts={chart.rec} periodLabel={chart.label} />
-          </section>
-
-          <div className="split">
-            <section className="card money">
-              <header>
-                <h2>Receivables</h2>
-                <p className="money-val">{inr(recv)}</p>
-              </header>
-              <div className="bar" role="img" aria-label="70% overdue, 30% due soon">
-                <span className="b1 recv" style={{ width: '70%' }} title={`Overdue: ${inr(recv * 0.7)}`} />
-                <span className="b2 recv" style={{ width: '30%' }} title={`Due soon: ${inr(recv * 0.3)}`} />
-              </div>
-              <div className="money-legend">
-                <span>
-                  <i className="recv1" />
-                  Overdue <em>{lakh(recv * 0.7)}</em>
-                </span>
-                <span>
-                  <i className="recv2" />
-                  Due soon <em>{lakh(recv * 0.3)}</em>
-                </span>
-              </div>
-            </section>
-            <section className="card money">
-              <header>
-                <h2>Payables</h2>
-                <p className="money-val">{inr(payb)}</p>
-              </header>
-              <div className="bar" role="img" aria-label="62% overdue, 38% due soon">
-                <span className="b1 pay" style={{ width: '62%' }} title={`Overdue: ${inr(payb * 0.62)}`} />
-                <span className="b2 pay" style={{ width: '38%' }} title={`Due soon: ${inr(payb * 0.38)}`} />
-              </div>
-              <div className="money-legend">
-                <span>
-                  <i className="pay1" />
-                  Overdue <em>{lakh(payb * 0.62)}</em>
-                </span>
-                <span>
-                  <i className="pay2" />
-                  Due soon <em>{lakh(payb * 0.38)}</em>
-                </span>
-              </div>
-            </section>
-          </div>
-
-          <section className="card recent">
-            <header className="card-head">
-              <h2>Recent Transactions</h2>
-              <button type="button" className="link-btn" onClick={() => setToast('Full transaction list opens in the next build step.')}>
-                View all <Ic.arrow />
+      <div className="v-grid">
+        <section className="v-money" aria-label="Money position">
+          <header>
+            <h2>Money position · November</h2>
+            <span>vs October</span>
+          </header>
+          <div className="v-money-row">
+            {[
+              { k: 'Receipts', v: inr(recs), d: '▲ 8.2%', t: 'up', q: 'Show receipts this month' },
+              { k: 'Payments', v: inr(pays), d: '▲ 12.5%', t: 'warn', q: 'Show payments this month' },
+              { k: 'Net cash', v: inr(recs - pays), d: '▼ 24% vs Oct', t: 'down', q: 'Profit this month vs last month' },
+            ].map((m) => (
+              <button key={m.k} type="button" className="v-metric" onClick={() => askAgent(m.q)} title="Ask the Agent to explain">
+                <span>{m.k}</span>
+                <strong>{m.v}</strong>
+                <em className={m.t}>{m.d}</em>
               </button>
+            ))}
+          </div>
+        </section>
+        {[
+          { id: 'recv', title: 'Receivables', sub: 'Customers owe you', total: recv, od: 0.7, ic: <Ic.out />, q: 'How much is overdue?' },
+          { id: 'pay', title: 'Payables', sub: 'You owe vendors', total: payb, od: 0.62, ic: <Ic.in />, q: 'Show payments this month' },
+        ].map((c) => (
+          <button key={c.id} type="button" className={`v-owe ${c.id}`} onClick={() => askAgent(c.q)} title="Ask the Agent to explain">
+            <header>
+              <span className="v-owe-ic">{c.ic}</span>
+              <span>
+                <strong>{c.title}</strong>
+                <small>{c.sub}</small>
+              </span>
             </header>
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Party</th>
-                  <th>Type</th>
-                  <th>Account</th>
-                  <th>Status</th>
-                  <th className="num">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>27 Nov</td>
-                  <td>Meridian Traders</td>
-                  <td>Receipt</td>
-                  <td>HDFC ••4521</td>
-                  <td>
-                    <span className="tag green">Matched</span>
-                  </td>
-                  <td className="num">+₹1,20,000</td>
-                </tr>
-                <tr className="clickable" onClick={() => setDrawer('unmatched')}>
-                  <td>26 Nov</td>
-                  <td>Orion Textiles · INV-1042</td>
-                  <td>Receipt</td>
-                  <td>ICICI ••8830</td>
-                  <td>
-                    <span className="tag red">Possible duplicate</span>
-                  </td>
-                  <td className="num">+₹20,000</td>
-                </tr>
-              </tbody>
-            </table>
-          </section>
-        </div>
+            <p className="v-owe-val">{inr(c.total)}</p>
+            <span className="v-owe-bar">
+              <i style={{ width: `${c.od * 100}%` }} />
+            </span>
+            <span className="v-owe-leg">
+              <span>
+                <b /> Overdue {lakh(c.total * c.od)}
+              </span>
+              <span>
+                <b className="soft" /> Due soon {lakh(c.total * (1 - c.od))}
+              </span>
+            </span>
+          </button>
+        ))}
+
+        <TeamProgress onToast={setToast} onAsk={askAgent} />
+        <Returns onToast={setToast} />
 
         <AgentPanel
+          askSignal={ask}
           greeting={`Good morning, ${first}`}
           onToast={setToast}
           placeholder="Ask about profit, receipts, bills..."

@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import FitStage from '../components/FitStage'
-import AuthShowcase from '../components/AuthShowcase'
+import OnbPanel from '../components/OnbPanel'
 import { Field, PasswordInput, TextInput } from '../components/Field'
 import Button from '../components/Button'
 import { Logo } from '../components/Icons'
@@ -22,9 +22,6 @@ function AuthFrame({ children }: { children: ReactNode }) {
   return (
     <FitStage>
       <div className="auth">
-        <div className="auth-blob b1" aria-hidden="true" />
-        <div className="auth-blob b2" aria-hidden="true" />
-        <div className="auth-blob b3" aria-hidden="true" />
         <div className="auth-card">
           <main className="auth-form-col">
             <div className="auth-form">
@@ -34,7 +31,7 @@ function AuthFrame({ children }: { children: ReactNode }) {
               {children}
             </div>
           </main>
-          <AuthShowcase />
+          <OnbPanel scene="signup" />
         </div>
       </div>
     </FitStage>
@@ -264,7 +261,6 @@ export default function SignUp() {
             aria-label={`Continue with ${PROVIDER_NAME[id]}`}
           >
             {busy === id ? <span className="spinner" aria-hidden="true" /> : icon}
-            <span>{PROVIDER_NAME[id]}</span>
           </button>
         ))}
       </div>

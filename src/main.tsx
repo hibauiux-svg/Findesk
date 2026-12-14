@@ -6,6 +6,8 @@ import { StoreProvider } from './store'
 import AuthSync from './lib/AuthSync'
 import './styles.css'
 import './layout.css'
+import './theme.css'
+import './dashboard/theme-dash.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
