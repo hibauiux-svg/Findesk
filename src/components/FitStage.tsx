@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
-/* Desktop: renders the 1440x1024 design frame scaled to fill the window, so screens never scroll.
+/* Desktop: renders the 1440x1024 design frame scaled to fill the window (never narrower than 1440), so screens never scroll.
    Phones/tablets (< 900px wide) fall back to a normal scrolling layout. */
 const DESIGN_H = 1024
-const MIN_DESIGN_W = 1280
+const MIN_DESIGN_W = 1440
 
 /** `fixed`: fill the screen with the dashboard, no scrolling and no stretched sections. */
 export default function FitStage({ children, fixed = false, className = '' }: { children: ReactNode; fixed?: boolean; className?: string }) {

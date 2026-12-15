@@ -272,3 +272,25 @@ body { background: var(--page); }
 
 .ld-chip-list { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px solid rgba(255, 255, 255, 0.16); display: flex; flex-direction: column; gap: 3px; }
 .ld-chip-list li { font-size: 12px; color: rgba(255, 255, 255, 0.75); white-space: nowrap; max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Desktop: onboarding fills the screen like the 1440×1024 design ----------
+   Panel hugs the right edge (47% wide, 16px inset), the form sits centred in the
+   space beside it at the designed width, starting from the top. No centred card,
+   so no empty bands on wide or tall screens. */
+@media (min-width: 900px) {
+  .auth { min-height: 0; padding: 16px 20px 16px 0; align-items: stretch; justify-content: stretch; }
+  .auth-card, .onb-card, .onb-card.wide {
+    max-width: none; max-height: none; height: 100%; padding: 0; gap: 0;
+    grid-template-columns: minmax(0, 1fr) 47.2%;
+  }
+  .onb-card.wide { grid-template-columns: minmax(0, 1fr) 39.7%; }
+  .auth-form-col, .onb .onb-main { display: block; padding: 16px 0 24px; overflow-y: auto; }
+  .auth-form, .onb-top, .onb .onb-content {
+    width: min(590px, calc(100% - 120px)); max-width: none; margin-left: auto; margin-right: auto;
+  }
+  .onb-card.wide .onb-top, .onb-card.wide .onb-content { width: min(690px, calc(100% - 120px)); }
+  .auth-form .auth-logo, .onb-top .auth-logo { margin-left: -38px; }
+  .auth-form .auth-logo { margin-bottom: 38px; }
+  .onb-top { margin-bottom: 38px; }
+  .onb .onb-content { margin-top: 0; margin-bottom: 0; }
+}
