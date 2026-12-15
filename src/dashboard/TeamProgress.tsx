@@ -82,8 +82,8 @@ export default function TeamProgress({ onToast, onAsk }: Props) {
             {doneTasks} of 50 tasks done · {50 - doneTasks} left
           </p>
         </div>
-        <button type="button" className="v-btn" onClick={openWorkspace}>
-          View all
+        <button type="button" className="v-link" onClick={openWorkspace}>
+          View all <Ic.arrow />
         </button>
       </header>
       <div className="v-thead">

@@ -61,7 +61,7 @@ export default function LoadingStage({ title, subtitle, stages, chips, ariaLabel
   }, [pct, nav])
 
   const done = pct >= 100
-  const step = Math.min(stages.length, Math.floor(pct / 25) + 1)
+  const step = Math.min(stages.length, Math.floor(pct / (100 / stages.length)) + 1)
 
   return (
     <FitStage>
@@ -80,7 +80,7 @@ export default function LoadingStage({ title, subtitle, stages, chips, ariaLabel
           </div>
           <span className="ld-coin">₹</span>
           {chips.map((c, i) => (
-            <div key={c.label} className={`ld-chip c${i}${pct >= (i + 1) * 25 ? ' on' : ''}`}>
+            <div key={c.label} className={`ld-chip c${i}${pct >= ((i + 1) * 100) / (chips.length + 1) ? ' on' : ''}`}>
               <span className="ld-chip-icon">{c.icon}</span>
               <span className="ld-chip-text">
                 <span>{c.label}</span>

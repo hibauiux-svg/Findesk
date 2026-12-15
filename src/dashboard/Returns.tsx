@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Ic } from './icons'
+import { openModule } from './TeamProgress'
 
 const STEPS = ['Prepare data', 'Reconcile', 'Review', 'File & pay']
 
@@ -34,7 +35,9 @@ export default function Returns({ onToast }: { onToast: (t: string) => void }) {
     <section className="card v-ret">
       <header className="v-ret-head">
         <h2>GST & TDS returns · for November</h2>
-        <span>Filed in Dec – Jan</span>
+        <button type="button" className="v-link" onClick={() => openModule('Tax & Compliance', 'Filing Status')}>
+          View all <Ic.arrow />
+        </button>
       </header>
       <p className="v-ret-explain">
         Each return moves through 4 steps:

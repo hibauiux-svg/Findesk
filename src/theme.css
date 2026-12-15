@@ -79,8 +79,11 @@ body { background: var(--page); }
 .onb .role-card { background: #fff; border-color: var(--border); }
 .onb .role-card:hover { border-color: #f0c4ad; }
 .onb .role-card.selected { background: var(--orange-soft); box-shadow: 0 0 0 1px var(--orange); border-color: var(--orange); }
-.role-icon { background: var(--icon-bg) !important; color: var(--text) !important; }
-.role-card.selected .role-icon { background: #fff !important; color: var(--orange) !important; }
+.role-icon { background: var(--orange-soft) !important; color: var(--orange) !important; }
+.role-card.selected .role-icon { background: var(--orange) !important; color: #fff !important; }
+.v-link { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--orange); cursor: pointer; }
+.v-link:hover { text-decoration: underline; }
+.v-link svg { width: 12px; height: 12px; }
 .role-check.on { background: var(--orange) !important; border-color: var(--orange) !important; }
 
 /* ---------- Dark panel ---------- */

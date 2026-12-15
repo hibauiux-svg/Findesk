@@ -177,7 +177,7 @@ export default function OnbPanel({ scene, steps, current = 0, role, invited, per
       {scene === 'signup' ? (
         <figure className="op-quote op-glass">
           <blockquote>
-            “Introducing FinDesk, bringing your company’s finance work, people and decisions together in one trusted, professional space.”
+            Introducing FinDesk, bringing your company’s finance work, people and decisions together in one trusted, professional space.
           </blockquote>
           {/* Empty until the user types; space is kept so the card doesn't jump. */}
           <figcaption aria-live="polite">
