@@ -274,22 +274,21 @@ body { background: var(--page); }
 .ld-chip-list li { font-size: 12px; color: rgba(255, 255, 255, 0.75); white-space: nowrap; max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Desktop: onboarding fills the screen like the 1440×1024 design ----------
-   Panel keeps the design's share of the width (680/1440; 572/1440 on Organization) in the right corner (16px inset), the form sits in the top-left corner
-   at the designed width (logo 22px, form 60px from the edge). No centred card,
+   Panel takes 44% of the width (37% on Organization) in the right corner (12px inset), the form is centred in the space beside it
+   at the designed width. No centred card,
    so no empty bands on wide or tall screens. */
 @media (min-width: 600px) {
-  .auth { min-height: 0; padding: 16px 20px 16px 0; align-items: stretch; justify-content: stretch; }
+  .auth { min-height: 0; padding: 16px 12px 16px 0; align-items: stretch; justify-content: stretch; }
   .auth-card, .onb-card, .onb-card.wide {
     max-width: none; max-height: none; height: 100%; padding: 0; gap: 0;
-    grid-template-columns: minmax(0, 1fr) 47.2%;
+    grid-template-columns: minmax(0, 1fr) 44%;
   }
-  .onb-card.wide { grid-template-columns: minmax(0, 1fr) 39.7%; }
+  .onb-card.wide { grid-template-columns: minmax(0, 1fr) 37%; }
   .auth-form-col, .onb .onb-main { display: block; padding: 4px 0 24px; overflow-y: auto; }
   .auth-form, .onb-top, .onb .onb-content {
-    width: 590px; max-width: none; margin-left: 60px; margin-right: 0;
+    width: 590px; max-width: none; margin-left: auto; margin-right: auto;
   }
   .onb-card.wide .onb-top, .onb-card.wide .onb-content { width: 690px; }
-  .auth-form .auth-logo, .onb-top .auth-logo { margin-left: -38px; }
   .auth-form { width: 560px; }
   .auth-form .auth-logo { margin-bottom: 30px; }
   .onb-top { margin-bottom: 34px; }
