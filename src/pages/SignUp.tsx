@@ -20,7 +20,7 @@ const SOCIAL: { id: OAuthProvider; icon: ReactNode }[] = [
 /** Card + showcase frame shared by the sign-up states. */
 function AuthFrame({ children, name, email }: { children: ReactNode; name?: string; email?: string }) {
   return (
-    <FitStage>
+    <FitStage minH={930}>
       <div className="auth">
         <div className="auth-card">
           <main className="auth-form-col">

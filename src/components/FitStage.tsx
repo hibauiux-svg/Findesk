@@ -5,8 +5,10 @@ import { useEffect, useState, type ReactNode } from 'react'
 const DESIGN_H = 1024
 const MIN_DESIGN_W = 1440
 
-/** `fixed`: fill the screen with the dashboard, no scrolling and no stretched sections. */
-export default function FitStage({ children, fixed = false, className = '' }: { children: ReactNode; fixed?: boolean; className?: string }) {
+/** `fixed`: fill the screen with the dashboard, no scrolling and no stretched sections.
+    `minH`: the shortest canvas the page needs. Onboarding passes a smaller value, so on wide
+    desktops it scales up (closer to the 1440 design) instead of becoming a very wide canvas. */
+export default function FitStage({ children, fixed = false, className = '', minH = DESIGN_H }: { children: ReactNode; fixed?: boolean; className?: string; minH?: number }) {
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }))
   useEffect(() => {
     const on = () => setVp({ w: window.innerWidth, h: window.innerHeight })
@@ -29,7 +31,7 @@ export default function FitStage({ children, fixed = false, className = '' }: { 
     )
   }
 
-  const s = Math.min(vp.h / DESIGN_H, vp.w / MIN_DESIGN_W)
+  const s = Math.min(vp.h / minH, vp.w / MIN_DESIGN_W)
   return (
     <div className="stage-outer">
       <div className="stage" style={{ width: vp.w / s, height: vp.h / s, transform: `scale(${s})` }}>

@@ -44,7 +44,7 @@ export default function SignIn() {
   }
 
   return (
-    <FitStage>
+    <FitStage minH={930}>
       <div className="auth onb">
         <div className="auth-blob b1" aria-hidden="true" />
         <div className="auth-blob b2" aria-hidden="true" />

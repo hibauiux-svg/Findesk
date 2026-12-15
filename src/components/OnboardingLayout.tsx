@@ -48,7 +48,7 @@ export default function OnboardingLayout({ steps, current, onSkip, wide, invited
   const scene: Scene = isInvite ? 'join' : current <= 1 ? 'role' : current === 2 ? 'org' : 'team'
 
   return (
-    <FitStage>
+    <FitStage minH={930}>
       <div className="auth onb">
         <div className={`auth-card onb-card${wide ? ' wide' : ''}`}>
           <main className="onb-main">

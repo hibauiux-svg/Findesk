@@ -274,16 +274,16 @@ body { background: var(--page); }
 .ld-chip-list li { font-size: 12px; color: rgba(255, 255, 255, 0.75); white-space: nowrap; max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Desktop: onboarding fills the screen like the 1440×1024 design ----------
-   Form column is the designed 740px (848px on Organization), the panel takes the rest up to the right edge (16px inset), the form sits in the top-left corner
+   Panel keeps the design's share of the width (680/1440; 572/1440 on Organization) in the right corner (16px inset), the form sits in the top-left corner
    at the designed width (logo 22px, form 60px from the edge). No centred card,
    so no empty bands on wide or tall screens. */
 @media (min-width: 900px) {
   .auth { min-height: 0; padding: 16px 20px 16px 0; align-items: stretch; justify-content: stretch; }
   .auth-card, .onb-card, .onb-card.wide {
     max-width: none; max-height: none; height: 100%; padding: 0; gap: 0;
-    grid-template-columns: 740px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 47.2%;
   }
-  .onb-card.wide { grid-template-columns: 848px minmax(0, 1fr); }
+  .onb-card.wide { grid-template-columns: minmax(0, 1fr) 39.7%; }
   .auth-form-col, .onb .onb-main { display: block; padding: 16px 0 24px; overflow-y: auto; }
   .auth-form, .onb-top, .onb .onb-content {
     width: 590px; max-width: none; margin-left: 60px; margin-right: 0;
