@@ -154,7 +154,7 @@
 @keyframes ov-pulse-amber { 0% { box-shadow: 0 0 0 0 rgba(240, 160, 32, 0.55); } 100% { box-shadow: 0 0 0 7px rgba(240, 160, 32, 0); } }
 
 /* ---------- Phones ---------- */
-@media (max-width: 899px) {
+@media (max-width: 599px) {
   .onb-card, .onb-card.wide { grid-template-columns: 1fr; }
   .onb .onb-main { display: block; padding: 18px 12px 28px; overflow: visible; }
   .onb-top { margin-bottom: 16px; }

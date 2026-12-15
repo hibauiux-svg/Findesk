@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
 /* Desktop: renders the 1440x1024 design frame scaled to fill the window (never narrower than 1440), so screens never scroll.
-   Phones/tablets (< 900px wide) fall back to a normal scrolling layout. */
+   Phones (< 600px wide) fall back to a normal scrolling layout. */
 const DESIGN_H = 1024
 const MIN_DESIGN_W = 1440
 
@@ -16,7 +16,7 @@ export default function FitStage({ children, fixed = false, className = '', minH
     return () => window.removeEventListener('resize', on)
   }, [])
 
-  if (vp.w < 900) return <div className="stage-mobile">{children}</div>
+  if (vp.w < 600) return <div className="stage-mobile">{children}</div>
 
   if (fixed) {
     // Fill the whole screen with no scrolling. The canvas is never shorter than 956px

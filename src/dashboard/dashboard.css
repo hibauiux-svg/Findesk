@@ -297,7 +297,7 @@
 .welcome li.done .w-check { background: var(--success); border-color: var(--success); color: #fff; }
 
 /* ---------- Phones / small tablets ---------- */
-@media (max-width: 899px) {
+@media (max-width: 599px) {
   .app { display: block; height: auto; }
   .side { display: none; }
   .top { height: auto; flex-wrap: wrap; padding: 14px 16px; gap: 10px; }

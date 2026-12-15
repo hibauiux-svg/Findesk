@@ -270,7 +270,7 @@
 .mod-table td.chev svg { width: 15px; height: 15px; }
 .mod-empty { text-align: center; color: #7a716b; padding: 40px; }
 
-@media (max-width: 899px) {
+@media (max-width: 599px) {
   .v-grid { display: flex; flex-direction: column; height: auto; }
   .v-money-row { grid-template-columns: 1fr; }
   .v-thead { display: none; }

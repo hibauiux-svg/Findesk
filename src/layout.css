@@ -14,7 +14,7 @@
 .form-compact .field,
 .form-compact .grid-2 .field { margin-bottom: 30px; }
 
-@media (max-width: 899px) {
+@media (max-width: 599px) {
   .onb-main { display: block; padding: 20px 16px 40px; }
   .onb-content { max-width: none; margin: 0; }
 }

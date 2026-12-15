@@ -70,7 +70,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ld-bars span, .ld-coin { animation: none; }
 }
-@media (max-width: 899px) {
+@media (max-width: 599px) {
   .ld { min-height: 100vh; padding: 80px 16px 40px; }
   .ld-stage { transform: scale(0.66); margin: -56px 0; }
   .ld-copy h1 { font-size: 28px; }

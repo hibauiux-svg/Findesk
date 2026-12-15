@@ -390,7 +390,7 @@ button.step-btn:hover .step-text span { color: #fff; text-decoration: underline;
 @keyframes travel { 0% { left: 0; } 50% { left: calc(100% - 14px); } 100% { left: 0; } }
 
 /* ---------- Phones & small tablets (normal scrolling) ---------- */
-@media (max-width: 899px) {
+@media (max-width: 599px) {
   .title { font-size: 26px; margin-top: 6px; }
   .subtitle.lg { font-size: 16px; }
   .label, .toggle { font-size: 16px; }

@@ -149,7 +149,7 @@
 }
 
 /* Short desktop windows: let the form scroll inside the card */
-@media (max-width: 899px) {
+@media (max-width: 599px) {
   .auth { min-height: 100vh; padding: 16px; align-items: flex-start; }
   .auth-card { grid-template-columns: 1fr; max-height: none; height: auto; padding: 8px; border-radius: 22px; }
   .auth-form-col { padding: 20px 12px 24px; }
