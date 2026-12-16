@@ -20,9 +20,10 @@ export default function FitStage({ children, fixed = false, className = '', minH
   if (vp.w < 600 && !fixed) return <div className="stage-mobile">{children}</div>
 
   if (fixed) {
-    // Fill the whole screen with no scrolling. The canvas is never shorter than 956px
-    // (so sections keep their designed sizes) and never narrower than the 1440px design.
-    const s = Math.min(vp.h / 956, vp.w / 1440)
+    // Dashboard: always the 1440px-wide design, scaled to the window width, so every section
+    // keeps its designed size. If the window is shorter than the design, the content area
+    // scrolls (the sidebar and top bar stay put).
+    const s = vp.w / 1440
     return (
       <div className={`stage-outer ${className}`}>
         <div className="stage" style={{ width: vp.w / s, height: vp.h / s, transform: `scale(${s})` }}>

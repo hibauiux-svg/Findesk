@@ -38,6 +38,10 @@ interface Props {
   scope?: string
   /** Ask a question from outside the panel (e.g. a card click). `n` changes on every ask. */
   askSignal?: { q: string; n: number } | null
+  /** Show today's alert list on the home view (the Manager design hides it). */
+  showInsights?: boolean
+  /** Show the + (attach) and mic buttons in the input. */
+  tools?: boolean
 }
 
 interface Msg {
@@ -113,7 +117,9 @@ function Answer({ r, done, onAct }: { r: Reply; done?: string; onAct: (a: AgentA
   )
 }
 
-export default function AgentPanel({ greeting, insights, topics, answer, placeholder, onToast, scope, askSignal }: Props) {
+export default function AgentPanel({ greeting, insights, topics, answer, placeholder, onToast, scope, askSignal, showInsights = true, tools = false }: Props) {
+  const [listening, setListening] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
   const [items, setItems] = useState(insights)
   const [topic, setTopic] = useState(Object.keys(topics)[0])
   const [q, setQ] = useState('')
@@ -186,8 +192,8 @@ export default function AgentPanel({ greeting, insights, topics, answer, placeho
       {mode === 'home' && (
         <div className="agent-home" key="home">
           <p className="agent-hello">{greeting}</p>
-          <p className="agent-sub">{n ? `I found ${n} thing${n === 1 ? '' : 's'} to look at today.` : 'All clear for today. Nice work.'}</p>
-          <ul className="agent-list">
+          {showInsights && <p className="agent-sub">{n ? `I found ${n} thing${n === 1 ? '' : 's'} to look at today.` : 'All clear for today. Nice work.'}</p>}
+          {showInsights && <ul className="agent-list">
             {items.map((it) => (
               <li key={it.id} className="agent-item">
                 <button type="button" className="agent-item-btn" onClick={() => openInsight(it)}>
@@ -202,8 +208,8 @@ export default function AgentPanel({ greeting, insights, topics, answer, placeho
                 </button>
               </li>
             ))}
-          </ul>
-          <div className="agent-spacer" />
+          </ul>}
+          {showInsights && <div className="agent-spacer" />}
           <h3 className="agent-ask">Ask the Agent</h3>
           <div className="agent-topics" role="tablist">
             {Object.keys(topics).map((t) => (
@@ -267,15 +273,55 @@ export default function AgentPanel({ greeting, insights, topics, answer, placeho
           ask(q)
         }}
       >
+        {tools && (
+          <>
+            <button type="button" className="agent-tool" aria-label="Attach a file" title="Attach a bill or statement" onClick={() => fileRef.current?.click()}>
+              <Ic.plus />
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (f) {
+                  onToast(`${f.name} attached`)
+                  ask(`Summarise ${f.name}`)
+                }
+              }}
+            />
+          </>
+        )}
         <input
           ref={inputRef}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === 'Escape' && setQ('')}
-          placeholder={mode === 'chat' ? 'Ask a follow-up…' : placeholder}
+          placeholder={listening ? 'Listening…' : mode === 'chat' ? 'Ask a follow-up…' : placeholder}
           aria-label="Ask the agent"
         />
-        <button type="submit" aria-label="Send" disabled={!q.trim() || busy}>
+        {tools && (
+          <button
+            type="button"
+            className={`agent-tool mic${listening ? ' on' : ''}`}
+            aria-label={listening ? 'Listening' : 'Ask by voice'}
+            title="Ask by voice"
+            onClick={() => {
+              if (listening) return
+              setListening(true)
+              const t = window.setTimeout(() => {
+                setListening(false)
+                setQ('What was the last month’s profit?')
+                inputRef.current?.focus()
+              }, 1600)
+              timers.current.push(t)
+            }}
+          >
+            <Ic.mic />
+          </button>
+        )}
+        <button type="submit" className="agent-send" aria-label="Send" disabled={!q.trim() || busy}>
           <Ic.up />
         </button>
       </form>

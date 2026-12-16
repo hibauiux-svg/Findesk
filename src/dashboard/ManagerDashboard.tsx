@@ -10,8 +10,8 @@ import Shell, { type NavItem } from './Shell'
 const NAV: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: Ic.grid },
   { id: 'agent', label: 'Agent', icon: Ic.sparkle, badge: 'Ai' },
-  { id: 'review', label: 'Review', icon: Ic.review, children: ['My Submissions', 'Work Status', 'Returned for Correction', 'Pending Approval', 'Approved'] },
   { id: 'workspace', label: 'Workspace', icon: Ic.clients },
+  { id: 'review', label: 'Review', icon: Ic.review, children: ['My Submissions', 'Work Status', 'Returned for Correction', 'Pending Approval', 'Approved'] },
   {
     id: 'accounting',
     label: 'Accounting',
@@ -259,53 +259,52 @@ export default function ManagerDashboard() {
       toast={toast}
       setToast={setToast}
     >
-      <div className="v-grid">
-        <section className="v-money" aria-label="Money position">
-          <header>
-            <h2>Money position · November</h2>
-            <span>vs October</span>
-          </header>
-          <div className="v-money-row">
-            {[
-              { k: 'Receipts', v: inr(recs), d: '▲ +8.2%', t: 'up', q: 'Show receipts this month' },
-              { k: 'Payments', v: inr(pays), d: '▲ +12.5%', t: 'warn', q: 'Show payments this month' },
-              { k: 'Net cash', v: inr(recs - pays), d: '▼ 24%', t: 'down', q: 'Profit this month vs last month' },
-            ].map((m) => (
-              <button key={m.k} type="button" className="v-metric" onClick={() => askAgent(m.q)} title="Ask the Agent to explain">
-                <span>{m.k}</span>
-                <strong>{m.v}</strong>
-                <em className={m.t}>{m.d}</em>
-              </button>
-            ))}
-          </div>
-        </section>
-        {[
-          { id: 'recv', title: 'Payables', sub: 'Customers owe you', total: recv, od: 0.7, ov: 504000, ds: 216000, ic: <Ic.out />, q: 'How much is overdue?' },
-          { id: 'pay', title: 'Receivables', sub: 'You owe venders', total: recv, od: 0.62, ov: 303000, ds: 186000, ic: <Ic.in />, q: 'Show payments this month' },
-        ].map((c) => (
-          <button key={c.id} type="button" className={`v-owe ${c.id}`} onClick={() => askAgent(c.q)} title="Ask the Agent to explain">
-            <header>
-              <span className="v-owe-ic">{c.ic}</span>
-              <span>
-                <strong>{c.title}</strong>
-                <small>{c.sub}</small>
+      <div className="v-grid v11">
+        <div className="v-cards">
+          {[
+            { k: 'Total Payments', v: pays, d: '+12.5%', ic: <Ic.out />, q: 'Show payments this month' },
+            { k: 'Total Receipts', v: recs, d: '+8.2%', ic: <Ic.in />, q: 'Show receipts this month' },
+          ].map((m) => (
+            <button key={m.k} type="button" className="v-total" onClick={() => askAgent(m.q)} title="Ask the Agent to explain">
+              <header>
+                <span className="v-total-ic">{m.ic}</span>
+                <strong>{m.k}</strong>
+              </header>
+              <p className="v-total-val">{inr(m.v).replace('₹', '₹ ')}</p>
+              <span className="v-total-foot">
+                <em>▲ {m.d}</em> vs last month
               </span>
-            </header>
-            <p className="v-owe-val">{inr(c.total)}</p>
-            <span className="v-owe-bar">
-              <i style={{ width: `${c.od * 100}%` }} />
-            </span>
-            <span className="v-owe-leg">
-              <span>
-                <b /> Overdue {lakh(c.ov * f)}
+            </button>
+          ))}
+          {[
+            { id: 'recv', title: 'Payables', sub: 'Customers owe you', total: recv, od: 0.7, ov: 504000, ds: 216000, ic: <Ic.out />, q: 'How much is overdue?' },
+            { id: 'pay', title: 'Receivables', sub: 'You owe venders', total: recv, od: 0.62, ov: 303000, ds: 186000, ic: <Ic.in />, q: 'Show payments this month' },
+          ].map((c) => (
+            <button key={c.id} type="button" className={`v-owe ${c.id}`} onClick={() => askAgent(c.q)} title="Ask the Agent to explain">
+              <header>
+                <span className="v-owe-ic">{c.ic}</span>
+                <span>
+                  <strong>{c.title}</strong>
+                  <small>{c.sub}</small>
+                </span>
+              </header>
+              <p className="v-owe-val">{inr(c.total)}</p>
+              <span className="v-owe-bar">
+                <i style={{ width: `${c.od * 100}%` }} />
               </span>
-              <span>
-                <b className="soft" /> Due soon {lakh(c.ds * f)}
+              <span className="v-owe-leg">
+                <span>
+                  <b /> Overdue {lakh(c.ov * f)}
+                </span>
+                <span>
+                  <b className="soft" /> Due soon {lakh(c.ds * f)}
+                </span>
               </span>
-            </span>
-          </button>
-        ))}
+            </button>
+          ))}
+        </div>
 
+        <div className="v-lower">
         <TeamProgress onToast={setToast} onAsk={askAgent} />
         <Returns onToast={setToast} />
 
@@ -313,7 +312,9 @@ export default function ManagerDashboard() {
           askSignal={ask}
           greeting={`Good morning, ${first}`}
           onToast={setToast}
-          placeholder="Ask about profit, receipts, bills..."
+          placeholder="Ask FinDesk agent"
+          showInsights={false}
+          tools
           scope={`Ask anything about ${org} — profit, cash flow, receivables, payables or GST. I’ll break it down with numbers.`}
           insights={[
             {
@@ -384,6 +385,7 @@ export default function ManagerDashboard() {
           }}
           answer={answer}
         />
+        </div>
       </div>
 
       {drawer === 'pending' && (

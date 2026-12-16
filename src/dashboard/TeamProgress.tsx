@@ -49,11 +49,14 @@ interface Props {
 /** Ask the shell to open a module page (handled in Shell). */
 export const openModule = (section: string, leaf = section) => window.dispatchEvent(new CustomEvent('findesk:open', { detail: { section, leaf } }))
 const openWorkspace = () => openModule('Workspace')
+/** Tasks done (of 50) for the other months in the picker; November is live. */
+const MONTH_DONE: Record<string, number> = { September: 50, October: 48, November: 33, December: 6 }
 
 export default function TeamProgress({ onToast, onAsk }: Props) {
   const [team, setTeam] = useState(TEAM)
   const [open, setOpen] = useState<string | null>(null)
   const [note, setNote] = useState('')
+  const [month, setMonth] = useState('November')
 
   useEffect(() => {
     if (!open) return
@@ -64,7 +67,7 @@ export default function TeamProgress({ onToast, onAsk }: Props) {
 
   // Overall: 50 tracked tasks across the team this month.
   const doneTasks = 33 + team.filter((m) => m.done === m.total).length - 1
-  const pct = doneTasks / 50
+  const mDone = month === 'November' ? doneTasks : MONTH_DONE[month]
   const shown = team
   const cur = team.find((m) => m.id === open)
 
@@ -75,19 +78,34 @@ export default function TeamProgress({ onToast, onAsk }: Props) {
   return (
     <section className="card v-team">
       <header className="v-team-head">
-        <Ring pct={pct} size={44} />
+        <Ring pct={mDone / 50} size={44} />
         <div>
-          <h2>Team progress · November</h2>
+          <h2>Team progress</h2>
           <p>
-            {doneTasks} of 50 tasks done · {50 - doneTasks} left
+            {mDone} of 50 tasks done . {50 - mDone} left
           </p>
         </div>
+        <label className="v-month">
+          <span className="sr-only">Month</span>
+          <select
+            value={month}
+            onChange={(e) => {
+              setMonth(e.target.value)
+              onToast(`Showing team progress for ${e.target.value}`)
+            }}
+          >
+            {Object.keys(MONTH_DONE).map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+          <Ic.down />
+        </label>
         <button type="button" className="v-link" onClick={openWorkspace}>
           View all <Ic.arrow />
         </button>
       </header>
       <div className="v-thead">
-        <span>Team member</span>
+        <span>Team Members</span>
         <span>Working on</span>
         <span>Progress</span>
         <span>Due</span>

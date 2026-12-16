@@ -27,6 +27,7 @@ export const Ic = {
   down: () => <I size={18} sw={2.2}><path d="M6 9l6 6 6-6" /></I>,
   arrow: () => <I size={18} sw={2}><path d="M5 12h14M13 6l6 6-6 6" /></I>,
   up: () => <I size={18} sw={2.2}><path d="M12 19V5M6 11l6-6 6 6" /></I>,
+  mic: () => <I size={20} sw={2}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" /></I>,
   plus: () => <I sw={2.2}><path d="M12 5v14M5 12h14" /></I>,
   out: () => <I size={18} sw={2.2}><path d="M7 17L17 7M9 7h8v8" /></I>,
   in: () => <I size={18} sw={2.2}><path d="M17 7L7 17M15 17H7V9" /></I>,
