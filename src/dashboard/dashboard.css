@@ -296,25 +296,6 @@
 .w-check { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #c5c8d6; display: grid; place-items: center; flex: none; margin-top: 1px; }
 .welcome li.done .w-check { background: var(--success); border-color: var(--success); color: #fff; }
 
-/* ---------- Phones / small tablets ---------- */
-@media (max-width: 599px) {
-  .app { display: block; height: auto; }
-  .side { display: none; }
-  .top { height: auto; flex-wrap: wrap; padding: 14px 16px; gap: 10px; }
-  .top-title { width: 100%; }
-  .top-search { order: 5; flex-basis: 100%; }
-  .top-btn span { display: none; }
-  .content { padding: 16px; }
-  .m-grid { display: flex; flex-direction: column; height: auto; }
-  .stats { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .stat-val { font-size: 21px; }
-  .cf { height: 240px; flex: none; }
-  .split { grid-template-columns: 1fr; }
-  .card { overflow-x: auto; }
-  .agent { min-height: 620px; }
-  .drawer { width: 100%; }
-  .welcome-wrap { position: fixed; }
-}
 
 /* Fit refinements */
 .nav-item { gap: 10px; padding: 0 10px; font-size: 16px; }

@@ -270,15 +270,6 @@
 .mod-table td.chev svg { width: 15px; height: 15px; }
 .mod-empty { text-align: center; color: #7a716b; padding: 40px; }
 
-@media (max-width: 599px) {
-  .v-grid { display: flex; flex-direction: column; height: auto; }
-  .v-money-row { grid-template-columns: 1fr; }
-  .v-thead { display: none; }
-  .v-row { grid-template-columns: 1fr; }
-  .v-ret-row { grid-template-columns: 1fr 1fr; }
-  .mod-bar, .mod-head { flex-direction: column; align-items: stretch; }
-  .mod-search { width: auto; }
-}
 .v-ret-detail li { white-space: nowrap; }
 .v-ret-detail ol { gap: 12px; flex-wrap: nowrap; }
 .v-ret-acts .v-btn { white-space: nowrap; height: 30px; padding: 0 12px; }
@@ -394,3 +385,9 @@
 .v-rows > li { flex: 1 1 0; height: auto; min-height: 50px; max-height: 66px; }
 .v-ret-row { padding: 9px 16px; }
 .mod { overflow: hidden; }
+
+/* ---------- Every screen size: sidebar fixed full height, never scrolls; only the main area scrolls ---------- */
+.side { overflow: hidden; }
+.content { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+.content::-webkit-scrollbar { display: none; }
+.v-grid { max-height: 900px; }

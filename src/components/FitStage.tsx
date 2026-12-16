@@ -16,7 +16,8 @@ export default function FitStage({ children, fixed = false, className = '', minH
     return () => window.removeEventListener('resize', on)
   }, [])
 
-  if (vp.w < 600) return <div className="stage-mobile">{children}</div>
+  // The dashboard keeps its desktop layout on every screen (fixed sidebar, no page scroll).
+  if (vp.w < 600 && !fixed) return <div className="stage-mobile">{children}</div>
 
   if (fixed) {
     // Fill the whole screen with no scrolling. The canvas is never shorter than 956px
