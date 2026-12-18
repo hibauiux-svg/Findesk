@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "agent-index": "npx tsx scripts/agent-index.ts"
   },
   "dependencies": {
     "@fontsource/inter": "4.5.15",

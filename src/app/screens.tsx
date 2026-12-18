@@ -6,7 +6,8 @@ import { SCREENS } from '../design/routes'
 import type { Override } from '../design/render'
 import type { DNode, ScreenData } from '../design/types'
 import { useStore } from '../store'
-import { agentBehavior, answerFor, dashAgentBehavior, type Msg } from './agent'
+import { agentBehavior, dashAgentBehavior, type Msg } from './agent'
+import { agentReply } from './agent-brain'
 import { dashboardBehavior } from './dashboard'
 import './app.css'
 
@@ -86,7 +87,10 @@ export function AppPage() {
     if (!q.trim()) return
     setMsgs((m) => [...m, { from: 'you', text: q.trim() }])
     setTyping(true)
-    window.setTimeout(() => { setTyping(false); setMsgs((m) => [...m, answerFor(q)]) }, 900)
+    const wait = new Promise((r) => window.setTimeout(r, 700))
+    agentReply(q)
+      .catch((): Msg => ({ from: 'agent', text: 'Sorry, I couldn’t read your books just now. Please try again.' }))
+      .then(async (m) => { await wait; setTyping(false); setMsgs((ms) => [...ms, m]) })
   }, [])
 
   // Questions sent from other screens (/app/agent?q=…)

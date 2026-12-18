@@ -10,12 +10,12 @@ export interface Msg { from: 'you' | 'agent'; text: string; link?: { label: stri
 
 const ANSWERS: { re: RegExp; text: string; link?: Msg['link'] }[] = [
   { re: /payments? (up|higher|increase)|why .*payments/i, text: 'Payments are ₹8,45,000 this month, up 12.5% on November. Most of the rise is two things:\n\n• ₹1,80,000 to Kerala Fabrics and Tiruppur Knits for winter stock, paid early to get the 2% discount.\n• ₹65,000 office rent for December and January, paid together.\n\nWithout the early stock payments you would be up about 4%.', link: { label: 'Open Payments', slug: 'accounting-payments' } },
-  { re: /due|deadline|this week/i, text: 'Due in the next 7 days:\n\n• TDS deposit for December — ₹30,540, by 7 Jan (challan 281 is ready).\n• GSTR-1 for December — 212 invoices, by 11 Jan.\n• GSTR-9 annual return for FY 2025-26 — 31 Dec, prepared by Rahul and waiting for your review.', link: { label: 'Open Due Dates', slug: 'tax-and-compliance-due-dates' } },
+  { re: /\bdue\b|deadline|this week/i, text: 'Due in the next 7 days:\n\n• TDS deposit for December — ₹30,540, by 7 Jan (challan 281 is ready).\n• GSTR-1 for December — 212 invoices, by 11 Jan.\n• GSTR-9 annual return for FY 2025-26 — 31 Dec, prepared by Rahul and waiting for your review.', link: { label: 'Open Due Dates', slug: 'tax-and-compliance-due-dates' } },
   { re: /owe|late|overdue|customers|receivable/i, text: 'Customers owe you ₹12,20,000. The most overdue:\n\n• Trivandrum Retail Hub — ₹1,02,900, 34 days late, no reply to 2 emails.\n• Hotel Coastal Grand — ₹46,600, over 90 days.\n• Kerala Spice Mart — ₹84,500, 61–90 days.\n\nI can send reminders to all six late customers if you like.', link: { label: 'Open Receivables', slug: 'reports-receivables' } },
   { re: /team|help|behind|stuck|sent.?back/i, text: 'Meera needs help most: she is stuck on the ICICI reconciliation because the bank hasn’t sent the December statement for 2 days.\n\nAnu has 2 entries sent back (Orion Textiles bill — wrong GST rate, missing bill). Alvi is on track with GSTR-1, and Rahul and Joel are on schedule.', link: { label: 'Open Work Status', slug: 'review-work-status' } },
   { re: /notice|reply|asmt/i, text: 'Here is a draft reply for the ASMT-10 notice (FY 2024-25):\n\n“The difference of ₹48,200 between GSTR-1 and GSTR-3B is due to credit notes issued in August 2024 that were shown in GSTR-1 but missed in GSTR-3B. They were adjusted in the following month’s return. The reconciliation is attached.”\n\nSuresh & Associates should review it before 1 Jan.', link: { label: 'Open Notices', slug: 'tax-and-compliance-notices' } },
   { re: /reconcil/i, text: 'HDFC ••4521 is 92% matched — ₹18,590 left to explain (3 items, Anu is on it). ICICI ••8830 is fully matched. SBI OD ••6617 is behind at 64% — Rahul is waiting on the bank statement.', link: { label: 'Open Reconciliation', slug: 'banking-reconciliation' } },
-  { re: /cash|forecast/i, text: 'Cash forecast for January: you start with ₹51.1L across 3 banks. Expected in: ₹9.8L from customers. Expected out: ₹7.4L to vendors, ₹4.7L salaries and ₹30,540 TDS. You should end January around ₹48.4L.', link: { label: 'Open Cash Flow', slug: 'reports-cash-flow' } },
+  { re: /(?<!petty )cash|forecast/i, text: 'Cash forecast for January: you start with ₹51.1L across 3 banks. Expected in: ₹9.8L from customers. Expected out: ₹7.4L to vendors, ₹4.7L salaries and ₹30,540 TDS. You should end January around ₹48.4L.', link: { label: 'Open Cash Flow', slug: 'reports-cash-flow' } },
   { re: /itc|input tax|risk/i, text: '₹27,600 of ITC is on hold. Two vendors haven’t filed: Sunrise Plastics (₹8,640) and Lakshmi Agencies (₹11,520), and Coastal Logistics differs by ₹7,440. I can remind them today.', link: { label: 'Open GST', slug: 'tax-and-compliance-gst' } },
   { re: /p&l|profit|last year/i, text: 'Profit so far this year is ₹41,17,000, up 29% on the same period last year. Sales grew 15.6%, while expenses grew 10%. Net margin is 18.2%, up from 16.1%.', link: { label: 'Open Profit & Loss', slug: 'reports-profit-and-loss' } },
   { re: /bills? over|lakh/i, text: 'Bills over ₹1 lakh this month:\n\n• Kerala Fabrics — ₹1,26,000 (KF/2302)\n• Orion Textiles — ₹96,000 is just under, sent back\n• Metro Packaging — ₹42,480 waiting approval\n\nOnly Kerala Fabrics is over ₹1 lakh; it’s approved and unpaid.', link: { label: 'Open Purchases', slug: 'accounting-purchases' } },
@@ -24,10 +24,18 @@ const ANSWERS: { re: RegExp; text: string; link?: Msg['link'] }[] = [
   { re: /gst/i, text: 'For November you owe ₹35,640 in cash after using ₹1,48,620 of input tax credit. GSTR-3B is filed; GSTR-9 for last year is due 31 Dec.', link: { label: 'Open GST', slug: 'tax-and-compliance-gst' } },
 ]
 
-export function answerFor(q: string): Msg {
+/** The written-up answer for one of the big questions, if the question is one of them. */
+/** Long replies start at their top, so they read from the first line; short ones just scroll to the end. */
+function scrollToNewest(el: HTMLElement | null) {
+  if (!el) return
+  const last = el.lastElementChild as HTMLElement | null
+  const top = last && last.offsetHeight > el.clientHeight - 24 ? last.offsetTop - el.offsetTop - 8 : el.scrollHeight
+  el.scrollTo({ top, behavior: 'smooth' })
+}
+
+export function curatedAnswer(q: string): Msg | undefined {
   const hit = ANSWERS.find((a) => a.re.test(q))
-  if (hit) return { from: 'agent', text: hit.text, link: hit.link }
-  return { from: 'agent', text: 'I looked through your books for that. I can answer questions about payments, receipts, GST and TDS, deadlines, bank reconciliation and your team’s work — try asking “What’s due this week?” or “Who owes me the most?”.' }
+  return hit && { from: 'agent', text: hit.text, link: hit.link }
 }
 
 const AGENT_ICON = (
@@ -36,7 +44,7 @@ const AGENT_ICON = (
 
 function Chat({ msgs, typing, ui, width }: { msgs: Msg[]; typing: boolean; ui: UI; width: number }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => { ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: 'smooth' }) }, [msgs.length, typing])
+  useEffect(() => scrollToNewest(ref.current), [msgs.length, typing])
   return (
     <div ref={ref} className="agent-chat" style={{ position: 'absolute', left: 28, top: 109, width, height: 745 }}>
       {msgs.map((m, i) => (
@@ -126,7 +134,7 @@ interface SpeechRec { lang: string; interimResults: boolean; start(): void; onre
 
 function CardChat({ msgs, typing, ui, onClear, w, h }: { msgs: Msg[]; typing: boolean; ui: UI; onClear: () => void; w: number; h: number }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => { ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: 'smooth' }) }, [msgs.length, typing])
+  useEffect(() => scrollToNewest(ref.current), [msgs.length, typing])
   return (
     <div className="agent-card" style={{ position: 'absolute', left: 20, top: 70, width: w - 40, height: h - 146 }}>
       <div ref={ref} className="agent-chat dark">
