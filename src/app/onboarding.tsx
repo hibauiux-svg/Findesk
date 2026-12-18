@@ -10,6 +10,7 @@ import {
 } from '../lib/api'
 import { DEMO_INVITE, decodeInvite, encodeInvite, isEmail, isStrongPassword, useStore, type InvitePayload, type Org, type Role } from '../store'
 import { DesignPage, setText } from './screens'
+import { inviteIllustration, orgIllustration, roleIllustration, signupIllustration, teamIllustration, trackMouse } from './illustrations'
 
 /* The onboarding screens from the design, wired to the real sign-up, organization and invite flow.
    With Supabase configured they create real accounts and records; without it they run locally. */
@@ -112,7 +113,13 @@ export function SignUpPage({ mode }: { mode: 'signup' | 'signin' }) {
   // The main button turns active once every field has something typed in it.
   const withState = useMemo(() => combine(behavior, activeWhen('Save Role Button', (ui) =>
     (signin || !!ui.value(byText(ui, /^Full name$/)).trim()) && !!ui.value(byText(ui, /^Email address$/)).trim()
-    && !!ui.value(byText(ui, /^(Use 8\+ characters|Your password)/)))), [behavior, signin])
+    && !!ui.value(byText(ui, /^(Use 8\+ characters|Your password)/))),
+  signupIllustration((ui) => ({
+    name: signin ? '' : ui.value(byText(ui, /^Full name$/)).trim(),
+    email: ui.value(byText(ui, /^Email address$/)).trim(),
+    pw: ui.value(byText(ui, /^(Use 8\+ characters|Your password)/)),
+  }), signin)), [behavior, signin])
+  useEffect(trackMouse, [])
 
   useEffect(() => { document.title = `${signin ? 'Sign in' : 'Create your account'} · FinDesk` }, [signin])
   return <DesignPage key={mode} slug="onb-create-account" behavior={withState} />
@@ -165,14 +172,16 @@ export function RolePage() {
       if (a.label === 'Skip for now') { nav('/onboarding/organization'); return true }
     },
   }), [sel, nav, update])
-  const withState = useMemo(() => combine(behavior, activeWhen('Save Role Button', () => sel >= 0)), [behavior, sel])
+  const withState = useMemo(() => combine(behavior, activeWhen('Save Role Button', () => sel >= 0),
+    roleIllustration(sel, ['Business Owner', 'Finance Manager', 'CAs and auditors'][sel] ?? '')), [behavior, sel])
+  useEffect(trackMouse, [])
   return <DesignPage slug="onb-role" behavior={withState} />
 }
 
 /* ---- Organization ---- */
 export function OrganizationPage() {
   const nav = useNavigate()
-  const { update } = useStore()
+  const { state, update } = useStore()
   const behavior = useMemo<Behavior>(() => {
     const toggleId = (ui: UI) => [...ui.ann.byId.values()].find((n) => n.n === 'Toggle')?.i ?? ''
     const submit = async (ui: UI) => {
@@ -216,7 +225,15 @@ export function OrganizationPage() {
   // Create organization turns active once the name and the required choices are filled in.
   const withState = useMemo(() => combine(behavior, activeWhen('Save Role Button', (ui) =>
     !!ui.value(byText(ui, /^e\.g\. Arc Traders/)).trim()
-    && ['Select type', 'Select Country', 'Select State'].every((t) => !/^Select /.test(ui.text(byText(ui, t)))))), [behavior])
+    && ['Select type', 'Select Country', 'Select State'].every((t) => !/^Select /.test(ui.text(byText(ui, t))))),
+  orgIllustration((ui) => {
+    const name = ui.value(byText(ui, /^e\.g\. Arc Traders/)).trim()
+    return {
+      name, role: state.role ?? undefined,
+      done: [!!name, ...['Select type', 'Select Country', 'Select State'].map((t) => !/^Select /.test(ui.text(byText(ui, t))))],
+    }
+  })), [behavior, state.role])
+  useEffect(trackMouse, [])
   return <DesignPage slug="onb-organization" behavior={withState} />
 }
 
@@ -343,7 +360,14 @@ export function TeamPage() {
     const rows = root.k!.filter((c) => c.n === 'Financial Year Field').sort((a, b) => a.y - b.y)
     const find = (n: DNode, name: string): DNode | undefined => (n.n === name && n.tx ? n : (n.k ?? []).map((c) => find(c, name)).find(Boolean))
     return visible.some((i) => rows[i] && !!ui.value(find(rows[i], 'Email Address')!.i).trim() && ui.touched(find(rows[i], 'Position')!.i))
-  })), [behavior, visible])
+  }), teamIllustration((ui) => {
+    const root = ui.ann.byId.values().next().value as DNode
+    const rows = root.k!.filter((c) => c.n === 'Financial Year Field').sort((a, b) => a.y - b.y)
+    const find = (n: DNode, name: string): DNode | undefined => (n.n === name && n.tx ? n : (n.k ?? []).map((c) => find(c, name)).find(Boolean))
+    const invited = visible.filter((i) => rows[i] && isEmail(ui.value(find(rows[i], 'Email Address')!.i).trim())).length
+    return { invited, role: state.role ?? undefined, org: state.org?.name || undefined }
+  })), [behavior, visible, state.role, state.org?.name])
+  useEffect(trackMouse, [])
   return <DesignPage slug="onb-team" behavior={withState} />
 }
 
@@ -429,8 +453,13 @@ export function InvitePage() {
     }
   }, [inv, fullName, failed, remote, token, nav, update])
 
+  const withArt = useMemo(() => combine(behavior, inviteIllustration((ui) => {
+    const pw = ui.value(byText(ui, /^Use 8\+ characters/))
+    return { pwOk: isStrongPassword(pw), typing: !!pw }
+  })), [behavior])
+  useEffect(trackMouse, [])
   if (remote && !invite && !failed) return null
-  return <DesignPage slug="onb-invited" behavior={behavior} />
+  return <DesignPage slug="onb-invited" behavior={withArt} />
 }
 
 /* ---- Sign out ---- */

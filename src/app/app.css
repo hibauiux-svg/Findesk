@@ -44,3 +44,15 @@
 .agent-card-foot { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid rgba(255,253,248,.12); }
 .agent-card-foot button { background: none; border: 0; padding: 4px 2px; color: #cfd8d2; font: 500 12px Inter, sans-serif; cursor: pointer; }
 .agent-card-foot button:hover { color: #fffdf8; }
+
+/* Onboarding illustrations: follow the mouse a little, float, and react to the form */
+.ill { transform: translate3d(calc(var(--ill-x, 0) * 10px), calc(var(--ill-y, 0) * 8px), 0); transition: transform .4s ease-out; animation: ill-float 6s ease-in-out infinite; }
+@keyframes ill-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+.ill-pulse { animation: ill-pulse 2.2s ease-in-out infinite !important; transform-origin: center; transform-box: fill-box; }
+@keyframes ill-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.06; } }
+.ill-flow { animation: ill-flow 1.6s ease-in-out infinite !important; }
+@keyframes ill-flow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.8) drop-shadow(0 0 4px rgba(244,169,59,.7)); } }
+.ill-holder { position: absolute; transform: rotate(4.6deg); transform-origin: 0 0; font: 600 15px/1 Inter, system-ui, sans-serif; letter-spacing: .12em; color: #fffdf8; white-space: nowrap; max-width: 250px; overflow: hidden; text-overflow: ellipsis; opacity: .92; animation: agent-in .3s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .ill, .ill-pulse, .ill-flow { animation: none !important; transform: none; }
+}
