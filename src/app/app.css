@@ -30,3 +30,17 @@
 .d-edit input { font: 500 15px Inter, sans-serif; color: #1d2b24; padding: 10px 12px; border: 1px solid #c4ccc8; border-radius: 10px; outline: 0; background: #fffdf8; }
 .d-edit input:focus { border-color: #1e4634; box-shadow: 0 0 0 1px #1e4634; }
 .d-edit button { align-self: flex-end; border: 0; background: #1e4634; color: #fffdf8; font: 600 14px Inter, sans-serif; padding: 9px 16px; border-radius: 8px; cursor: pointer; }
+
+/* Agent chat inside the dark card on the Overview dashboard */
+.agent-card { display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; }
+.agent-chat.dark { flex: 1; min-height: 0; gap: 10px; padding: 2px 2px 8px; scrollbar-color: rgba(255,253,248,.2) transparent; }
+.agent-chat.dark .agent-bubble { max-width: 248px; padding: 9px 12px; font-size: 13px; line-height: 19px; border-radius: 12px; }
+.agent-chat.dark .agent-msg.you .agent-bubble { background: #fffdf8; color: #1d2b24; border-bottom-right-radius: 4px; }
+.agent-chat.dark .agent-msg.agent .agent-bubble { background: rgba(255,253,248,.08); border: 1px solid rgba(255,253,248,.12); color: #f3f1ea; border-top-left-radius: 4px; }
+.agent-chat.dark .agent-link { margin-top: 8px; background: #f4a93b; border-color: #f4a93b; color: #1d2b24; font-size: 12px; padding: 6px 10px; }
+.agent-chat.dark .agent-link:hover { background: #f6b858; }
+.agent-chat.dark .agent-typing { padding: 12px; }
+.agent-chat.dark .agent-typing i { background: #cfd8d2; }
+.agent-card-foot { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid rgba(255,253,248,.12); }
+.agent-card-foot button { background: none; border: 0; padding: 4px 2px; color: #cfd8d2; font: 500 12px Inter, sans-serif; cursor: pointer; }
+.agent-card-foot button:hover { color: #fffdf8; }

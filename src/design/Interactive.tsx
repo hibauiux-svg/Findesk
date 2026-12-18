@@ -5,6 +5,7 @@ import { annotate, reskin, type Annotation, type Role } from './annotate'
 import { textStyleOf, type Hook, type Override } from './render'
 import { AppScreen, FitScreen } from './ScreenView'
 import { optionsFor } from './options'
+import { DetailSheet, FormSheet, NoteSheet, formFor, rowPairs } from './sheets'
 import { appPath, routeForLabel, searchScreens, slugForNav } from './routes'
 import type { DNode, ScreenData } from './types'
 
@@ -30,6 +31,8 @@ export interface UI {
   close: () => void
   focus: (textId: string) => void
   findText: (match: string | RegExp) => DNode | undefined
+  /** Opens a panel (detail, form) over the screen; null closes it. */
+  sheet: (content: ReactNode | null) => void
 }
 
 export interface Behavior {
@@ -55,6 +58,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
   const [flags, setFlags] = useState<Record<string, boolean>>({})
   const [tabs, setTabs] = useState<Record<string, number>>({})
   const [pop, setPop] = useState<Pop | null>(null)
+  const [sheet, setSheet] = useState<ReactNode | null>(null)
   const [toastMsg, setToastMsg] = useState<{ msg: string; key: number } | null>(null)
   const toastTimer = useRef<number>()
   const inputs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({})
@@ -89,6 +93,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
     popover: (el, node, content, opts) => setPop(place(el, node, opts, { content })),
     close: () => setPop(null),
     focus: (id) => inputs.current[id]?.focus(),
+    sheet: (c) => setSheet(c),
     findText: (m) => {
       const hit = (n: DNode) => !!n.tx && (typeof m === 'string' ? n.tx.c.trim() === m : m.test(n.tx.c))
       let any: DNode | undefined
@@ -134,7 +139,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
       case 'icon':
         return { className: 'd-icon', props: click(r.name) }
       case 'row':
-        return { className: r.arrow ? 'd-row d-click' : 'd-row', props: r.arrow ? click(r.label) : undefined }
+        return { className: 'd-row d-click', props: { ...click(r.label), role: 'button', tabIndex: 0 } }
       case 'tab':
         return { className: 'd-tab', props: { onClick: (e: React.MouseEvent<HTMLElement>) => { e.stopPropagation(); setTabs((s) => ({ ...s, [r.group]: r.index })); act({ role: r, node: n, label: textsIn(n), el: e.currentTarget }) } } }
       case 'tabs': {
@@ -252,6 +257,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
         </>,
         document.body,
       )}
+      {sheet}
       {toastMsg && createPortal(<div key={toastMsg.key} className="d-toast" role="status">{toastMsg.msg}</div>, document.body)}
     </>
   )
@@ -269,12 +275,29 @@ function place(el: HTMLElement, node: DNode, opts: { width?: number; align?: 'le
   return { x, y, s, width, ...body }
 }
 
+const textsOf = (n: DNode): DNode[] => (n.hid ? [] : n.tx ? [n] : (n.k ?? []).flatMap(textsOf))
 const textsIn = (n: DNode): string => (n.tx ? n.tx.c : (n.k ?? []).map(textsIn).filter(Boolean).join(' ')).trim()
 
 function fieldLabel(ann: Annotation, frame: DNode): string {
   const p = ann.parent.get(frame.i)
   const lab = p?.k?.find((c) => c.tx && c !== frame && c.y < frame.y)
   return lab?.tx?.c ?? ''
+}
+
+function isLight(c?: string) {
+  const m = /^#?([0-9a-f]{6})/i.exec(c ?? '') ?? /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c ?? '')
+  if (!m) return false
+  const [r, g, b] = m.length === 2 ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : [+m[1], +m[2], +m[3]]
+  return 0.299 * r + 0.587 * g + 0.114 * b > 170
+}
+
+/** True when the nearest filled layer behind this one is dark. */
+function onDark(n: DNode, ann: Annotation) {
+  for (let p = ann.parent.get(n.i); p; p = ann.parent.get(p.i)) {
+    const f = p.f?.find((x) => x.t === 'S' && (x.a ?? 1) > 0.5)
+    if (f?.c) return !isLight(f.c)
+  }
+  return false
 }
 
 function LiveInput({ n, r, box, ui, vals, setVals, reg, onEnter, onInput, password }: {
@@ -286,8 +309,10 @@ function LiveInput({ n, r, box, ui, vals, setVals, reg, onEnter, onInput, passwo
   const [armed, setArmed] = useState(false)
   const ts = textStyleOf(n)
   const value = n.i in vals ? vals[n.i] : r.placeholder ? '' : n.tx!.c
+  // Typed text uses the dark ink, or cream when the hint is light (fields on a dark card).
+  const typed = r.placeholder ? (onDark(n, ui.ann) ? '#fffdf8' : '#1d2b24') : ts.color
   const style: CSSProperties = {
-    ...box, ...ts, width: r.width, color: r.placeholder ? '#1d2b24' : ts.color,
+    ...box, ...ts, width: r.width, color: typed, caretColor: typed,
     ['--ph' as string]: (ts.color as string) ?? '#6a7b72',
   }
   const common = {
@@ -334,12 +359,13 @@ const DONE: [RegExp, string | ((l: string) => string)][] = [
   [/^save/i, 'Saved'],
   [/^sync/i, 'Synced just now'],
   [/^match/i, 'Matched'],
-  [/^pay now/i, 'Payment scheduled for today'],
+  [/^pay( now)?$/i, 'Payment scheduled for today'],
   [/^remove/i, 'Removed'],
   [/^sign off/i, 'Signed off for this month'],
   [/^generate/i, 'Report updated'],
   [/^(assign|reassign)/i, 'Task assigned'],
-  [/^(create|add|new|record)/i, (l) => `${l} — started`],
+  [/^add another/i, 'Added — fill in the new line'],
+  [/^(create|add|new|record) (.+)/i, (l) => { const [, v, x] = /^(\w+) (.+)/.exec(l)!; return `${x.charAt(0).toUpperCase()}${x.slice(1)} ${/^create/i.test(v) ? 'created' : 'added'}` }],
   [/^(connect|import from)/i, (l) => `${l.replace(/^Import from /, 'Connecting ')}…`],
   [/^cancel/i, 'Cancelled'],
   [/^do it/i, 'Done — added to your tasks'],
@@ -372,25 +398,66 @@ function defaultAction(a: Action, ui: UI, ctx: { title?: string; pickFile: () =>
     ], { width: 200, align: 'right' })
     if (/download|icon\/dl/i.test(r.name)) return downloadCsv(ctx.ann, ctx.title, ui)
     if (/more/i.test(r.name)) return ui.menu(a.el, a.node, [
-      { label: 'Open', onPick: () => { ui.close(); ui.toast('Opened') } },
+      { label: 'Open', onPick: () => { ui.close(); const row = rowOf(a.node, ctx.ann); if (row) openRow({ ...a, node: row }, ui, ctx); else ui.toast('Opened') } },
       { label: 'Download', onPick: () => { ui.close(); downloadCsv(ctx.ann, ctx.title, ui) } },
       { label: 'Share link', onPick: () => { ui.close(); copy(window.location.href, ui, 'Link copied') } },
     ], { width: 180, align: 'right' })
     if (/close|cancel|icon\/x/i.test(r.name)) return ui.toast('Removed')
     return
   }
-  if (r.kind === 'row') return ui.toast(`Opening ${label}`)
+  if (r.kind === 'row') return openRow(a, ui, ctx)
+  const here = window.location.pathname
   const route = routeForLabel(label)
-  if (route) return ui.nav(appPath(route))
+  if (route && appPath(route) !== here) return ui.nav(appPath(route))
   if (/^(export|excel|download)/i.test(label)) return downloadCsv(ctx.ann, ctx.title, ui)
   if (/^pdf$|^notice pdf|print/i.test(label)) return window.print()
   if (/^email$/i.test(label)) return ui.toast('Report emailed to you')
-  if (/upload|import$|drop a file|no file|browse/i.test(label)) return ctx.pickFile()
+  if (/upload|import$|drop a file|no file|browse|^choose$|change (photo|logo)/i.test(label)) return ctx.pickFile()
+  if (/^gst portal/i.test(label)) { window.open('https://www.gst.gov.in/', '_blank', 'noopener'); return }
   if (/^(ask|why|what|who|how|which)/i.test(label) && /\?|^ask/i.test(label)) return ui.nav(`${appPath('agent')}?q=${encodeURIComponent(label.replace(/^Ask (FinDesk agent|our CA|\w+)$/i, ''))}`)
   if (/copy/i.test(label)) return copy(window.location.origin + '/invite/demo', ui, 'Link copied')
+  if (/^send back/i.test(label)) return ui.sheet(<NoteSheet title="Send back" sub="The preparer sees your note and fixes the entry" submit="Send back" onClose={() => ui.sheet(null)} onSubmit={() => { ui.sheet(null); ui.toast('Sent back with your note') }} />)
+  if (/^connect app/i.test(label)) return ui.menu(a.el, a.node, ['Tally Prime', 'Zoho Books', 'Gmail', 'Slack', 'WhatsApp Business'].map((app) => ({ label: app, onPick: () => { ui.close(); ui.toast(`${app} connected`) } })), { width: 220 })
+  const formLabel = /organisation-profile/.test(here) && /^edit/i.test(label) ? 'Edit profile' : label
+  if (/^(new |record |add (account|reminder|notice)|create (invoice|challan)|assign task|edit profile|book |manage plan|review & file)/i.test(formLabel) || (/^duplicate$/i.test(label) && /roles/.test(here))) {
+    const f = formFor(formLabel)
+    return ui.sheet(<FormSheet title={f.title} fields={f.fields} submit={f.submit} onClose={() => ui.sheet(null)} onSubmit={() => { ui.sheet(null); ui.toast(f.done) }} />)
+  }
+  if (/^[‹<]?\s*1\s+2/.test(label)) return ui.toast('Showing page 2')
+  if (/^(see all|load (more|earlier))/i.test(label)) return ui.toast('Showing everything')
+  if (/^search chats/i.test(label)) return ui.nav(appPath('agent'))
+  if (/^(edit|open|view|details?)$/i.test(label) && rowOf(a.node, ctx.ann)) return openRow({ ...a, node: rowOf(a.node, ctx.ann)! }, ui, ctx)
   const hit = DONE.find(([re]) => re.test(label))
   if (hit) return ui.toast(typeof hit[1] === 'string' ? hit[1] : hit[1](label))
-  if (label) ui.toast(label)
+  const row = rowOf(a.node, ctx.ann)
+  if (row) return openRow({ ...a, node: row }, ui, ctx)
+  if (textsOf(a.node).length >= 2 && !/^(edit|change)/i.test(label)) return openRow(a, ui, ctx)
+  if (/^(edit|change)/i.test(label)) return ui.toast('Editing — make your changes on the screen')
+  if (label) ui.toast(`Showing “${label}”`)
+}
+
+function rowOf(n: DNode, ann: Annotation) {
+  for (let p = ann.parent.get(n.i); p; p = ann.parent.get(p.i)) if (ann.roles.get(p.i)?.kind === 'row') return p
+}
+
+/** Detail panel for a row, with the actions that make sense on this screen. */
+function openRow(a: Action, ui: UI, ctx: { title?: string; ann: Annotation }) {
+  const { title, sub, pairs } = rowPairs(a.node, ctx.ann)
+  const close = () => ui.sheet(null)
+  const done = (msg: string) => () => { close(); ui.toast(msg) }
+  const path = window.location.pathname
+  const actions: { label: string; primary?: boolean; danger?: boolean; onClick: () => void }[] = []
+  if (/review-to-approve|review-sent-back/.test(path)) {
+    actions.push({ label: 'Approve', primary: true, onClick: done(`Approved — ${title} moves to Approved`) })
+    actions.push({ label: 'Send back', onClick: () => ui.sheet(<NoteSheet title={`Send back · ${title}`} submit="Send back" onClose={close} onSubmit={done('Sent back with your note')} />) })
+  } else if (/workspace-(team-members|invitations)/.test(path)) {
+    actions.push({ label: 'Message', primary: true, onClick: done(`Message sent to ${title.split(' ')[0]}`) })
+    actions.push({ label: 'Assign task', onClick: () => { const f = formFor('Assign task'); ui.sheet(<FormSheet title={`Assign task to ${title.split(' ')[0]}`} fields={f.fields.filter((x) => x.key !== 'who')} submit="Assign" onClose={close} onSubmit={done(f.done)} />) } })
+  } else if (/overdue|due|late|unpaid|pending|waiting|not filed/i.test(pairs.map((p) => p[1]).join(' '))) {
+    actions.push({ label: 'Send reminder', primary: true, onClick: done('Reminder sent') })
+  }
+  actions.push({ label: 'Download', onClick: () => { close(); downloadRows([pairs.map((p) => p[0]), pairs.map((p) => p[1])], title, ui) } })
+  ui.sheet(<DetailSheet title={title} sub={sub ?? ctx.title} pairs={pairs} actions={actions} onClose={close} />)
 }
 
 function defaultEnter(n: DNode, v: string, ui: UI) {
@@ -412,6 +479,10 @@ function downloadCsv(ann: Annotation, title = 'export', ui: UI) {
     if (cells.length) rows.push(cells)
   }
   if (!rows.length) return ui.toast('Nothing to export here yet')
+  downloadRows(rows, title, ui)
+}
+
+function downloadRows(rows: string[][], title: string, ui: UI) {
   const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))

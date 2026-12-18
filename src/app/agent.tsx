@@ -95,3 +95,83 @@ export function agentBehavior(msgs: Msg[], typing: boolean, ask: (q: string) => 
     },
   }
 }
+
+/* ---- The FinDesk Agent card on the Overview dashboard: answers right inside the card. ---- */
+
+const CARD = '1123:8824'
+const CARD_INPUT = '1123:8837'
+const CARD_HIDE = new Set(['1123:8831', '1123:8847', '1123:8848', '1123:8849'])
+
+function inCard(id: string, ui: UI) {
+  for (let n = ui.ann.byId.get(id); n; n = ui.ann.parent.get(n.i)) if (n.i === CARD) return true
+  return false
+}
+
+/** Fills a field from the microphone where the browser supports speech input. */
+export function listen(ui: UI, inputId: string, onDone: (text: string) => void) {
+  const W = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec }
+  const Rec = W.SpeechRecognition ?? W.webkitSpeechRecognition
+  if (!Rec) { ui.toast('Voice input needs Chrome or Edge — type your question instead'); ui.focus(inputId); return }
+  const rec = new Rec()
+  rec.lang = 'en-IN'
+  rec.interimResults = true
+  ui.toast('Listening… ask your question')
+  let last = ''
+  rec.onresult = (e) => { last = [...e.results].map((r) => r[0].transcript).join(''); ui.setValue(inputId, last) }
+  rec.onerror = () => ui.toast('Couldn’t hear that — try again or type it')
+  rec.onend = () => { if (last.trim()) onDone(last) }
+  rec.start()
+}
+interface SpeechRec { lang: string; interimResults: boolean; start(): void; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> & Iterable<ArrayLike<{ transcript: string }>> }) => void; onerror: () => void; onend: () => void }
+
+function CardChat({ msgs, typing, ui, onClear }: { msgs: Msg[]; typing: boolean; ui: UI; onClear: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => { ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: 'smooth' }) }, [msgs.length, typing])
+  return (
+    <div className="agent-card" style={{ position: 'absolute', left: 20, top: 70, width: 276, height: 590 }}>
+      <div ref={ref} className="agent-chat dark">
+        {msgs.map((m, i) => (
+          <div key={i} className={`agent-msg ${m.from}`}>
+            <div className="agent-bubble">
+              {m.text.split('\n').map((l, j) => (l ? <p key={j}>{l}</p> : <br key={j} />))}
+              {m.link && <button className="agent-link" onClick={() => ui.nav(appPath(m.link!.slug))}>{m.link.label} →</button>}
+            </div>
+          </div>
+        ))}
+        {typing && <div className="agent-msg agent"><div className="agent-bubble agent-typing"><i /><i /><i /></div></div>}
+      </div>
+      <div className="agent-card-foot">
+        <button onClick={onClear}>Clear chat</button>
+        <button onClick={() => ui.nav(appPath('agent'))}>Open full chat →</button>
+      </div>
+    </div>
+  )
+}
+
+export function dashAgentBehavior(msgs: Msg[], typing: boolean, ask: (q: string) => void, reset: () => void): Behavior {
+  const send = (ui: UI) => {
+    const v = ui.value(CARD_INPUT)
+    if (!v.trim()) { ui.focus(CARD_INPUT); ui.toast('Type a question first'); return }
+    ask(v); ui.setValue(CARD_INPUT, '')
+  }
+  return {
+    patch(n, ui) {
+      if (msgs.length && CARD_HIDE.has(n.i)) return { patch: { hid: 1 } }
+      if (n.i === CARD && msgs.length) return { extra: <CardChat msgs={msgs} typing={typing} ui={ui} onClear={reset} /> }
+      if (n.i === '1123:8842') return { className: 'd-btn', props: { role: 'button', 'aria-label': 'Send', onClick: (e: React.MouseEvent) => { e.stopPropagation(); send(ui) } } }
+      if (n.i === '1123:8839') return { className: 'd-icon', props: { role: 'button', 'aria-label': 'Speak', onClick: (e: React.MouseEvent) => { e.stopPropagation(); listen(ui, CARD_INPUT, (t) => { ask(t); ui.setValue(CARD_INPUT, '') }) } } }
+      if (n.i === '1123:8834') return { className: 'd-icon', props: { role: 'button', 'aria-label': 'New chat', onClick: (e: React.MouseEvent) => { e.stopPropagation(); reset(); ui.focus(CARD_INPUT) } } }
+      return undefined
+    },
+    onAction(a, ui) {
+      if (!inCard(a.node.i, ui)) return
+      if (a.role.kind === 'input') return
+      if (/\?$/.test(a.label.trim())) { ask(a.label.trim()); return true }
+    },
+    onEnter(id, v, ui) {
+      if (id !== CARD_INPUT) return
+      if (v.trim()) { ask(v); ui.setValue(id, '') }
+      return true
+    },
+  }
+}
