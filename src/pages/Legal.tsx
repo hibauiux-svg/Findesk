@@ -72,7 +72,7 @@ export default function Legal({ doc }: { doc: 'privacy' | 'terms' }) {
     <div className="legal">
       <header className="legal-top">
         <Link to="/" className="legal-logo" aria-label="FinDesk home">
-          <svg viewBox="0 0 26 26" width="24" height="24" aria-hidden="true"><path d="M6 3h16l-2.2 5H11.6l-.9 3.6h7.6l-2.1 4.9h-6.7L7.4 23H2.6z" fill="#1e4634" /></svg>
+          <svg viewBox="0 0 26 26" width="24" height="24" aria-hidden="true" fill="#1e4634"><path d="M8.88372 1.625H24.9171L23.1837 7.58333H7.15039L8.88372 1.625Z" /><path d="M6.71621 1.625H12.3495L6.49954 24.375H0.866211L6.71621 1.625Z" /><path d="M5.41706 10.4004H19.7171L18.0921 16.0337H3.90039L5.41706 10.4004Z" /></svg>
           FinDesk
         </Link>
         <nav>
