@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { annotate, reskin, type Annotation, type Role } from './annotate'
 import { textStyleOf, type Hook, type Override } from './render'
-import { AppScreen, FitScreen } from './ScreenView'
+import { AppScreen, FitScreen, sidebar } from './ScreenView'
 import { optionsFor } from './options'
 import { DetailSheet, FormSheet, NoteSheet, formFor, rowPairs } from './sheets'
 import { appPath, routeForLabel, searchScreens, slugForNav } from './routes'
@@ -33,6 +33,8 @@ export interface UI {
   findText: (match: string | RegExp) => DNode | undefined
   /** Opens a panel (detail, form) over the screen; null closes it. */
   sheet: (content: ReactNode | null) => void
+  /** Removes a layer (e.g. a row) from the screen. */
+  hide: (id: string) => void
 }
 
 export interface Behavior {
@@ -94,6 +96,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
     close: () => setPop(null),
     focus: (id) => inputs.current[id]?.focus(),
     sheet: (c) => setSheet(c),
+    hide: (id) => setFlags((f) => ({ ...f, [`rm:${id}`]: true })),
     findText: (m) => {
       const hit = (n: DNode) => !!n.tx && (typeof m === 'string' ? n.tx.c.trim() === m : m.test(n.tx.c))
       let any: DNode | undefined
@@ -117,6 +120,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
   }, [behavior, title, ann])
 
   const hook: Hook = (n) => {
+    if (flags[`rm:${n.i}`]) return { patch: { hid: 1 } }
     const r = role(n.i)
     const base = r ? generic(n, r) : undefined
     const extra = behavior?.patch?.(n, uiRef.current)
@@ -131,7 +135,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
     })
     switch (r.kind) {
       case 'nav':
-        return { className: 'd-nav', props: click(r.label) }
+        return { className: 'd-nav', props: { ...click(r.label), title: r.label, 'aria-label': r.label, role: 'link', tabIndex: 0 } }
       case 'button':
         return { className: r.dark ? 'd-btn d-dark' : 'd-btn', props: { ...click(r.label), role: 'button', tabIndex: 0 } }
       case 'link':
@@ -265,8 +269,11 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
 
 function place(el: HTMLElement, node: DNode, opts: { width?: number; align?: 'left' | 'right' } | undefined, body: Pick<Pop, 'items' | 'content'>): Pop {
   const rect = el.getBoundingClientRect()
-  const s = rect.width / node.w || 1
-  const width = opts?.width ?? Math.max(node.w, 200)
+  // the screen's own scale (the design is scaled to fit the window); menus keep the app's normal text size
+  const stage = el.closest('.stage') as HTMLElement | null
+  const s = stage ? stage.getBoundingClientRect().width / stage.offsetWidth || 1 : rect.width / node.w || 1
+  const ownW = rect.width / s
+  const width = Math.min(opts?.width === node.w ? ownW : opts?.width ?? Math.max(ownW, 200), 560)
   let x = opts?.align === 'right' ? rect.right - width * s : rect.left
   x = Math.max(8, Math.min(x, window.innerWidth - width * s - 8))
   const estH = (body.items ? body.items.length * 38 + 12 : 320) * s
@@ -311,8 +318,10 @@ function LiveInput({ n, r, box, ui, vals, setVals, reg, onEnter, onInput, passwo
   const value = n.i in vals ? vals[n.i] : r.placeholder ? '' : n.tx!.c
   // Typed text uses the dark ink, or cream when the hint is light (fields on a dark card).
   const typed = r.placeholder ? (onDark(n, ui.ann) ? '#fffdf8' : '#1d2b24') : ts.color
+  // the field may have been widened to fit a wider window
+  const extraW = Math.max(0, n.w - (ui.ann.byId.get(n.i)?.w ?? n.w))
   const style: CSSProperties = {
-    ...box, ...ts, width: r.width, color: typed, caretColor: typed,
+    ...box, ...ts, width: r.width + extraW, color: typed, caretColor: typed,
     ['--ph' as string]: (ts.color as string) ?? '#6a7b72',
   }
   const common = {
@@ -402,7 +411,7 @@ function defaultAction(a: Action, ui: UI, ctx: { title?: string; pickFile: () =>
       { label: 'Download', onPick: () => { ui.close(); downloadCsv(ctx.ann, ctx.title, ui) } },
       { label: 'Share link', onPick: () => { ui.close(); copy(window.location.href, ui, 'Link copied') } },
     ], { width: 180, align: 'right' })
-    if (/close|cancel|icon\/x/i.test(r.name)) return ui.toast('Removed')
+    if (/close|cancel|icon\/x/i.test(r.name)) { const row = rowOf(a.node, ctx.ann); if (row) ui.hide(row.i); return ui.toast('Removed') }
     return
   }
   if (r.kind === 'row') return openRow(a, ui, ctx)
@@ -425,7 +434,8 @@ function defaultAction(a: Action, ui: UI, ctx: { title?: string; pickFile: () =>
   }
   if (/^[‹<]?\s*1\s+2/.test(label)) return ui.toast('Showing page 2')
   if (/^(see all|load (more|earlier))/i.test(label)) return ui.toast('Showing everything')
-  if (/^search chats/i.test(label)) return ui.nav(appPath('agent'))
+  if (/^search chats/i.test(label)) { const t = ui.findText(/^Ask about/); if (t) ui.focus(t.i); return ui.toast('Type a word to find it in your chats') }
+  if (/^remove/i.test(label)) { const row = rowOf(a.node, ctx.ann); if (row) { ui.hide(row.i); return ui.toast(`${textsOf(row)[0]?.tx?.c ?? 'Item'} removed`) } }
   if (/^(edit|open|view|details?)$/i.test(label) && rowOf(a.node, ctx.ann)) return openRow({ ...a, node: rowOf(a.node, ctx.ann)! }, ui, ctx)
   const hit = DONE.find(([re]) => re.test(label))
   if (hit) return ui.toast(typeof hit[1] === 'string' ? hit[1] : hit[1](label))
@@ -513,6 +523,17 @@ function Notifications({ ui }: { ui: UI }) {
 
 /** Top bar: live search with suggestions, the Add menu. Shared by every app screen. */
 export const topBarBehavior: Behavior = {
+  patch(n) {
+    // The button beside the logo folds the sidebar into a rail of icons and back.
+    if (n.n === 'left_panel_open') {
+      const label = sidebar.collapsed ? 'Expand sidebar' : 'Collapse sidebar'
+      return {
+        className: 'd-icon d-side-toggle',
+        style: sidebar.collapsed ? { transform: 'scaleX(-1)' } : undefined,
+        props: { role: 'button', tabIndex: 0, title: label, 'aria-label': label, onClick: (e: React.MouseEvent) => { e.stopPropagation(); sidebar.toggle() }, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sidebar.toggle() } } },
+      }
+    }
+  },
   onInput(id, v, el, ui) {
     const n = ui.ann.byId.get(id)!
     if (n.n !== 'Search Placeholder') return

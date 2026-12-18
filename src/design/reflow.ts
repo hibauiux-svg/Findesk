@@ -75,6 +75,17 @@ function growRow(n: N, dw: number): N[] {
     }
     return kids.map((c) => moved.get(c) ?? c)
   }
+  // A bordered bar with two clusters far apart (like a chat box: + and text on the left, mic and send on
+  // the right): the clusters go to the two ends and the left one's last text (the typing area) takes the space.
+  if (n.L!.pa === 'CENTER' && flow.length === 2 && painted(n) && n.L!.g >= TIGHT_GAP) {
+    const [a, b] = [...flow].sort((x, y) => x.x - y.x)
+    const widen = (c: N): N => {
+      const kids = c.k as N[] | undefined
+      const t = kids && [...kids].reverse().find((k) => k.tx)
+      return { ...c, w: c.w + dw, k: kids?.map((k) => (k === t ? { ...k, w: k.w + dw } : k)) }
+    }
+    return kids.map((c) => (c === a ? widen(c) : c === b ? shiftX(c, dw) : c))
+  }
   if (n.L!.pa === 'SPACE_BETWEEN' && flow.length === 2) {
     const order = [...flow].sort((a, b) => a.x - b.x)
     return kids.map((c) => { const i = order.indexOf(c); return i < 0 ? c : shiftX(c, (dw * i) / (order.length - 1)) })
