@@ -4,7 +4,7 @@ import { combine, InteractiveScreen, topBarBehavior, type Behavior } from '../de
 import { useScreen } from '../design/ScreenView'
 import { SCREENS } from '../design/routes'
 import type { Override } from '../design/render'
-import type { DNode } from '../design/types'
+import type { DNode, ScreenData } from '../design/types'
 import { useStore } from '../store'
 import { agentBehavior, answerFor, dashAgentBehavior, type Msg } from './agent'
 import { dashboardBehavior } from './dashboard'
@@ -39,6 +39,35 @@ function personalBehavior(name: string | undefined): Behavior {
       if (first && c === 'How can we help, Priya?') return setText(n, `How can we help, ${first}?`)
     },
   }
+}
+
+/** The Agent screen fits one window like the dashboard: the empty space above the question box shrinks so
+    nothing needs scrolling (the conversation itself scrolls inside the chat). */
+const fitted = new WeakMap<ScreenData, ScreenData>()
+function fitAgent(data: ScreenData): ScreenData {
+  const hit = fitted.get(data)
+  if (hit) return hit
+  const cut = data.tree.h - 1024
+  const spacer = (n: DNode): DNode | undefined => n.n === 'Spacer' ? n : n.k?.map(spacer).find(Boolean)
+  const sp = spacer(data.tree)
+  if (cut <= 0 || !sp || sp.h < cut) return data
+  // Shrinks the spacer and the frames holding it; what follows it in a column moves up, and full-height
+  // panels beside it (the chat history) shrink with it.
+  const walk = (n: DNode): DNode => {
+    const holds = n.k?.find((c) => spacer(c) === sp)
+    if (!holds) return n
+    const k = n.k!.map((c) => {
+      if (c === sp) return { ...c, h: c.h - cut }
+      if (c === holds) return walk(c)
+      if (n.L?.m === 'V' && c.y > holds.y) return { ...c, y: c.y - cut }
+      if (n.L?.m === 'H' && c.h >= n.h - 1) return { ...c, h: c.h - cut }
+      return c
+    })
+    return { ...n, h: n.h - cut, k }
+  }
+  const out = { ...data, tree: { ...walk(data.tree), h: data.tree.h - cut } }
+  fitted.set(data, out)
+  return out
 }
 
 export function AppPage() {
@@ -77,7 +106,7 @@ export function AppPage() {
 
   if (!known) return <Navigate to="/app/overview" replace />
   if (!data) return null
-  return <InteractiveScreen key={slug} data={data} kind="app" behavior={behavior} title={info?.title} scrollKey={slug} />
+  return <InteractiveScreen key={slug} data={slug === 'agent' ? fitAgent(data) : data} kind="app" behavior={behavior} title={info?.title} scrollKey={slug} />
 }
 
 /* ---- Loading ---- */

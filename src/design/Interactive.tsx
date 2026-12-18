@@ -142,8 +142,36 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
     defaultAction(a, u, { title, pickFile: () => fileInput.current?.click(), ann })
   }, [behavior, title, ann])
 
+  // Rows taken off the screen: removed ones, and those a filter tab (All / Draft / Paid …) leaves out.
+  const [gone, lists, swaps, tabText] = useMemo(() => {
+    const out = new Set<string>(Object.keys(flags).filter((k) => k.startsWith('rm:') && flags[k]).map((k) => k.slice(3)))
+    const list = new Set<string>()
+    const sw: [string, string][] = []
+    const inTabs = new Set<string>()
+    for (const [g, sel] of Object.entries(tabs)) {
+      const f = filteredOut(g, sel, ann, cards); f.out.forEach((id) => out.add(id)); f.list.forEach((id) => list.add(id))
+      // Headings that name the tab the design had chosen (e.g. "Bank balance · HDFC ••4521") name the new one.
+      const r = ann.roles.get(g)
+      if (r?.kind !== 'tabs' || !f.list.length) continue
+      const labels = tabLabels(r, ann).map((l) => l.replace(COUNT, '').trim())
+      const was = labels[r.selected]; const now = labels[sel]
+      if (sel !== r.selected && !/^all\b/i.test(was) && !/^all\b/i.test(now)) sw.push([was, now])
+      const mark = (n: DNode) => { inTabs.add(n.i); n.k?.forEach(mark) }
+      mark(ann.byId.get(g)!)
+    }
+    return [out, list, sw, inTabs] as const
+  }, [flags, tabs, ann, cards])
+
   const hook: Hook = (n) => {
-    if (flags[`rm:${n.i}`]) return { patch: { hid: 1 } }
+    if (gone.has(n.i)) return { patch: { hid: 1 } }
+    const restack = fillGrid(n, gone, lists) ?? (n.k?.some((c) => gone.has(c.i)) ? closeGaps(n, gone, lists) : undefined)
+    let o = hookFor(n)
+    const sw = n.tx && n.tx.seg.length === 1 && !tabText.has(n.i) ? swaps.find(([was]) => n.tx!.c.includes(was)) : undefined
+    if (sw) { const c = n.tx!.c.split(sw[0]).join(sw[1]); o = { ...o, patch: { ...o?.patch, tx: { ...n.tx!, c, seg: [{ ...n.tx!.seg[0], s: 0, e: c.length }] } } } }
+    if (!restack) return o
+    return { ...o, patch: { ...o?.patch, k: restack.k }, extra: <>{o?.extra}{restack.empty}</> }
+  }
+  const hookFor = (n: DNode): Override | undefined => {
     // Pages of a section opened by pointing come from another screen's layers: they work like the sidebar's own.
     const r = role(n.i) ?? (n.n.startsWith('Sub · ') ? { kind: 'nav' as const, label: textsIn(n), sub: true } : undefined)
     const base = r ? generic(n, r) : cards.has(n.i) ? { className: 'd-card' } : undefined
@@ -335,6 +363,110 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
       {toastMsg && createPortal(<div key={toastMsg.key} className="d-toast" role="status">{toastMsg.msg}</div>, document.body)}
     </>
   )
+}
+
+/* ---- Filter tabs ---- */
+const COUNT = /\s\d{1,3}$/
+const tabLabels = (r: Extract<Role, { kind: 'tabs' }>, ann: Annotation) => r.items.map((i) => textsIn(ann.byId.get(i)!))
+/** A tab group filters the rows under it when it has an "All" tab or shows a count on its tabs. */
+const isFilter = (labels: string[]) => labels.every((l) => l.length <= 36) && (labels.some((l) => /^all\b/i.test(l)) || labels.filter((l) => COUNT.test(l)).length >= 2)
+
+const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const single = (w: string) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)
+
+function absPos(n: DNode, ann: Annotation): { x: number; y: number } {
+  let p = ann.parent.get(n.i)
+  while (p && p.t === 'GROUP') p = ann.parent.get(p.i)
+  if (!p) return { x: n.x, y: n.y }
+  const o = absPos(p, ann)
+  return { x: o.x + n.x, y: o.y + n.y }
+}
+
+/** Items (rows, or cards in a card list) the chosen tab leaves out: those in the column under the tabs that
+    don't mention the tab's word. Also returns every item of that list. */
+function filteredOut(groupId: string, sel: number, ann: Annotation, cards: Set<string>): { out: string[]; list: string[] } {
+  const none = { out: [], list: [] }
+  const r = ann.roles.get(groupId)
+  if (r?.kind !== 'tabs') return none
+  const labels = tabLabels(r, ann)
+  if (!isFilter(labels)) return none
+  const label = labels[sel] ?? ''
+  if (/^all\b/i.test(label) || /^this year$/i.test(label)) return none
+  const g = absPos(ann.byId.get(groupId)!, ann)
+  const inside = (id: string, outer: string) => { for (let p = ann.parent.get(id); p; p = ann.parent.get(p.i)) if (p.i === outer) return true; return false }
+  // The list: rows (or cards) below the tabs in the nearest frame around the tabs that has any. When some
+  // start at the tabs' left edge, only those (side panels are left alone).
+  const all = [...ann.byId.keys()].filter((id) => (ann.roles.get(id)?.kind === 'row' || cards.has(id)) && !inside(groupId, id) && absPos(ann.byId.get(id)!, ann).y > g.y)
+  // A list right under the tabs in the same frame (entries with a title and a detail line) comes first.
+  const tabsNode = ann.byId.get(groupId)!
+  let items: string[] = (ann.parent.get(groupId)?.k ?? [])
+    .filter((c) => c !== tabsNode && !c.hid && c.k && c.y > tabsNode.y && textsOf(c).length >= 2 && c.w >= tabsNode.w * 0.8)
+    .map((c) => c.i)
+  if (items.length < 2) items = []
+  for (let p = ann.parent.get(groupId); p && !items.length; p = ann.parent.get(p.i)) items = all.filter((id) => inside(id, p!.i))
+  items = items.filter((id) => !items.some((o) => o !== id && inside(o, id))) // not the frame holding the list
+  const aligned = items.filter((id) => { const x = absPos(ann.byId.get(id)!, ann).x; return x >= g.x - 12 && x <= g.x + 64 })
+  if (aligned.length) {
+    // everything in the frame that holds those (a whole grid of cards, not just its first column)
+    const chain = (id: string) => { const out: string[] = []; for (let p = ann.parent.get(id); p; p = ann.parent.get(p.i)) out.push(p.i); return out }
+    const common = aligned.slice(1).reduce((c, id) => { const ch = chain(id); return c.filter((x) => ch.includes(x)) }, chain(aligned[0]))[0]
+    if (common) items = items.filter((id) => inside(id, common))
+  }
+  const rowsOnly = items.filter((id) => ann.roles.get(id)?.kind === 'row')
+  const rows = rowsOnly.length >= 2 ? rowsOnly : items
+  if (!rows.length) return none
+  const kw = label.replace(COUNT, '').trim()
+  const words = kw.toLowerCase().split(/\s+/).map((w) => esc(single(w)))
+  const not = '(?<!not |un|part )\\b'
+  const text = (id: string) => textsIn(ann.byId.get(id)!)
+  let keep = rows.filter((id) => new RegExp(not + words.join('[\\s\\S]{0,24}'), 'i').test(text(id)))
+  if (!keep.length) keep = rows.filter((id) => new RegExp(not + words[0], 'i').test(text(id)))
+  if (!keep.length) {
+    // The design doesn't spell this out on the rows: keep a share of rows that matches the tab's count.
+    const counts = labels.map((l) => Number(l.match(COUNT)?.[0] ?? 0))
+    const all = Number(labels.find((l) => /^all\b/i.test(l))?.match(COUNT)?.[0] ?? 0) || counts.reduce((a, b) => a + b, 0) || rows.length
+    const n = Number(label.match(COUNT)?.[0] ?? 0)
+    const want = Math.max(1, Math.round((rows.length * n) / all))
+    const picks = new Set(Array.from({ length: want }, (_, j) => Math.floor((j * rows.length) / want))) // spread evenly
+    keep = n ? rows.filter((_, i) => picks.has(i)) : []
+  }
+  return { out: rows.filter((id) => !keep.includes(id)), list: rows }
+}
+
+/** A grid of cards made of rows (a column of rows of cards): the cards left are laid into the slots in order. */
+function fillGrid(n: DNode, gone: Set<string>, list: Set<string>): { k: DNode[]; empty?: ReactNode } | undefined {
+  const rows = [...(n.k ?? [])].sort((a, b) => a.y - b.y)
+  if (n.L?.m !== 'V' || rows.length < 2 || !rows.every((r) => r.L?.m === 'H' && r.k?.length && r.k.every((c) => list.has(c.i)))) return undefined
+  if (!rows.some((r) => r.k!.some((c) => gone.has(c.i)))) return undefined
+  const cards = rows.flatMap((r) => [...r.k!].sort((a, b) => a.x - b.x)).filter((c) => !gone.has(c.i))
+  const step = rows[1].y - rows[0].y
+  const k: DNode[] = []
+  let at = 0
+  rows.forEach((r, j) => {
+    const slots = [...r.k!].sort((a, b) => a.x - b.x)
+    const take = cards.slice(at, at + slots.length)
+    at += take.length
+    if (take.length) k.push({ ...r, y: rows[0].y + j * step, k: take.map((c, i) => ({ ...c, x: slots[i].x, y: slots[i].y })) })
+  })
+  const empty = cards.length ? undefined : <div className="d-empty" style={{ position: 'absolute', left: 0, top: rows[0].y, width: n.w }}>Nothing here right now</div>
+  return { k, empty }
+}
+
+/** Takes hidden layers out of a frame and moves what was below them up, so no gaps are left. */
+function closeGaps(n: DNode, gone: Set<string>, list: Set<string>): { k: DNode[]; empty?: ReactNode } {
+  const kids = [...(n.k ?? [])].sort((a, b) => a.y - b.y)
+  let shift = 0
+  const k: DNode[] = []
+  kids.forEach((c, i) => {
+    if (gone.has(c.i)) { const next = kids[i + 1]; shift += next ? Math.max(0, next.y - c.y) : c.h; return }
+    k.push(shift && c.y > 0 ? { ...c, y: c.y - shift } : c)
+  })
+  const first = kids.find((c) => gone.has(c.i))!
+  // "Nothing here" only when a filter emptied this list
+  const empty = !list.has(first.i) || kids.some((c) => list.has(c.i) && !gone.has(c.i)) ? undefined : (
+    <div className="d-empty" style={{ position: 'absolute', left: first.x, top: first.y, width: first.w }}>Nothing here right now</div>
+  )
+  return { k, empty }
 }
 
 function placeFly(el: HTMLElement, group: string, subs: { slug: string; title: string }[]): Fly {

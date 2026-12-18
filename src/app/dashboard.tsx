@@ -226,6 +226,8 @@ export function dashboardBehavior(): Behavior {
       return undefined
     },
     onAction(a, ui) {
+      // "View all" on the TDS card opens the TDS screen
+      if (/^view all/i.test(a.label.trim()) && rowOf(a.node.i, ui, ['1123:8948'])) { ui.nav(appPath('tax-and-compliance-tds')); return true }
       if (a.node.i === MONTH_FIELD || rowOf(a.node.i, ui, [MONTH_FIELD])) { pickMonth(a.el, ui); return true }
       const team = rowOf(a.node.i, ui, TEAM_ROWS)
       const tds = team ? undefined : rowOf(a.node.i, ui, TDS_ROWS)

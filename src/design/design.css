@@ -127,3 +127,4 @@ textarea.d-input { overflow: auto; }
 .d-fly::before { content: ''; position: absolute; left: -10px; top: 0; bottom: 0; width: 10px; } /* keeps hover while crossing the gap */
 .d-fly-head { padding: 8px 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6a7b72; }
 @keyframes d-fly-in { from { opacity: 0; margin-left: -4px; } to { opacity: 1; margin-left: 0; } }
+.d-empty { padding: 28px 16px; text-align: center; font: 500 14px/20px Inter, system-ui, sans-serif; color: #6a7b72; }
