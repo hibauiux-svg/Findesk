@@ -1,0 +1,324 @@
+[
+ {
+  "id": "1123:8125",
+  "name": "Onboarding 23",
+  "slug": "onb-create-account",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:8229",
+  "name": "Onboarding 24",
+  "slug": "onb-role",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:8315",
+  "name": "Onboarding 25",
+  "slug": "onb-team",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:8461",
+  "name": "Onboarding 26",
+  "slug": "onb-invited",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:8560",
+  "name": "Onboarding 27",
+  "slug": "onb-organization",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:8687",
+  "name": "Loading ",
+  "slug": "loading",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:8736",
+  "name": "Manager \u2014 Overview",
+  "slug": "overview",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:9281",
+  "name": "Manager \u2014 Workspace \u00b7 Team Members",
+  "slug": "workspace-team-members",
+  "w": 1440,
+  "h": 1292
+ },
+ {
+  "id": "1123:9732",
+  "name": "Manager \u2014 Workspace \u00b7 Task Assignments",
+  "slug": "workspace-task-assignments",
+  "w": 1440,
+  "h": 1352
+ },
+ {
+  "id": "1123:10260",
+  "name": "Manager \u2014 Workspace \u00b7 Invitations",
+  "slug": "workspace-invitations",
+  "w": 1440,
+  "h": 1367
+ },
+ {
+  "id": "1123:10691",
+  "name": "Manager \u2014 Workspace \u00b7 Roles & Access",
+  "slug": "workspace-roles-and-access",
+  "w": 1440,
+  "h": 1310
+ },
+ {
+  "id": "1123:11090",
+  "name": "Manager \u2014 Workspace \u00b7 Organisation Profile",
+  "slug": "workspace-organisation-profile",
+  "w": 1440,
+  "h": 1126
+ },
+ {
+  "id": "1123:11446",
+  "name": "Manager \u2014 Review \u00b7 To Approve",
+  "slug": "review-to-approve",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:11900",
+  "name": "Manager \u2014 Review \u00b7 Work Status",
+  "slug": "review-work-status",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:12332",
+  "name": "Manager \u2014 Review \u00b7 Sent Back",
+  "slug": "review-sent-back",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:12623",
+  "name": "Manager \u2014 Review \u00b7 Approved",
+  "slug": "review-approved",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:13093",
+  "name": "Manager \u2014 Review \u00b7 Review History",
+  "slug": "review-review-history",
+  "w": 1440,
+  "h": 1238
+ },
+ {
+  "id": "1123:13440",
+  "name": "Manager \u2014 Accounting \u00b7 Sales",
+  "slug": "accounting-sales",
+  "w": 1440,
+  "h": 1226
+ },
+ {
+  "id": "1123:13976",
+  "name": "Manager \u2014 Accounting \u00b7 Purchases",
+  "slug": "accounting-purchases",
+  "w": 1440,
+  "h": 1226
+ },
+ {
+  "id": "1123:14487",
+  "name": "Manager \u2014 Accounting \u00b7 Expenses",
+  "slug": "accounting-expenses",
+  "w": 1440,
+  "h": 1226
+ },
+ {
+  "id": "1123:15019",
+  "name": "Manager \u2014 Accounting \u00b7 Payments",
+  "slug": "accounting-payments",
+  "w": 1440,
+  "h": 1419
+ },
+ {
+  "id": "1123:15576",
+  "name": "Manager \u2014 Accounting \u00b7 Receipts",
+  "slug": "accounting-receipts",
+  "w": 1440,
+  "h": 1226
+ },
+ {
+  "id": "1123:16033",
+  "name": "Manager \u2014 Accounting \u00b7 Journal Entries",
+  "slug": "accounting-journal-entries",
+  "w": 1440,
+  "h": 1541
+ },
+ {
+  "id": "1123:16489",
+  "name": "Manager \u2014 Accounting \u00b7 Chart of Accounts",
+  "slug": "accounting-chart-of-accounts",
+  "w": 1440,
+  "h": 1462
+ },
+ {
+  "id": "1123:17168",
+  "name": "Manager \u2014 Accounting \u00b7 General Ledger",
+  "slug": "accounting-general-ledger",
+  "w": 1440,
+  "h": 1309
+ },
+ {
+  "id": "1123:17586",
+  "name": "Manager \u2014 Banking \u00b7 Bank Accounts",
+  "slug": "banking-bank-accounts",
+  "w": 1440,
+  "h": 1221
+ },
+ {
+  "id": "1123:18001",
+  "name": "Manager \u2014 Banking \u00b7 Bank Transactions",
+  "slug": "banking-bank-transactions",
+  "w": 1440,
+  "h": 1430
+ },
+ {
+  "id": "1123:18514",
+  "name": "Manager \u2014 Banking \u00b7 Reconciliation",
+  "slug": "banking-reconciliation",
+  "w": 1440,
+  "h": 1184
+ },
+ {
+  "id": "1123:18944",
+  "name": "Manager \u2014 Documents \u00b7 Bills & Invoices",
+  "slug": "documents-bills-and-invoices",
+  "w": 1440,
+  "h": 1075
+ },
+ {
+  "id": "1123:19433",
+  "name": "Manager \u2014 Documents \u00b7 Receipts & Vouchers",
+  "slug": "documents-receipts-and-vouchers",
+  "w": 1440,
+  "h": 1163
+ },
+ {
+  "id": "1123:19875",
+  "name": "Manager \u2014 Documents \u00b7 Other Documents",
+  "slug": "documents-other-documents",
+  "w": 1440,
+  "h": 1024
+ },
+ {
+  "id": "1123:20310",
+  "name": "Manager \u2014 Documents \u00b7 Import Data",
+  "slug": "documents-import-data",
+  "w": 1440,
+  "h": 1193
+ },
+ {
+  "id": "1123:20726",
+  "name": "Manager \u2014 Tax & Compliance \u00b7 GST",
+  "slug": "tax-and-compliance-gst",
+  "w": 1440,
+  "h": 1125
+ },
+ {
+  "id": "1123:21212",
+  "name": "Manager \u2014 Tax & Compliance \u00b7 TDS",
+  "slug": "tax-and-compliance-tds",
+  "w": 1440,
+  "h": 1160
+ },
+ {
+  "id": "1123:21692",
+  "name": "Manager \u2014 Tax & Compliance \u00b7 Due Dates",
+  "slug": "tax-and-compliance-due-dates",
+  "w": 1440,
+  "h": 1179
+ },
+ {
+  "id": "1123:22090",
+  "name": "Manager \u2014 Tax & Compliance \u00b7 Filing History",
+  "slug": "tax-and-compliance-filing-history",
+  "w": 1440,
+  "h": 1311
+ },
+ {
+  "id": "1123:22601",
+  "name": "Manager \u2014 Tax & Compliance \u00b7 Notices",
+  "slug": "tax-and-compliance-notices",
+  "w": 1440,
+  "h": 1040
+ },
+ {
+  "id": "1123:22940",
+  "name": "Manager \u2014 Reports \u00b7 Profit & Loss",
+  "slug": "reports-profit-and-loss",
+  "w": 1440,
+  "h": 1070
+ },
+ {
+  "id": "1123:23312",
+  "name": "Manager \u2014 Reports \u00b7 Balance Sheet",
+  "slug": "reports-balance-sheet",
+  "w": 1440,
+  "h": 1365
+ },
+ {
+  "id": "1123:23718",
+  "name": "Manager \u2014 Reports \u00b7 Cash Flow",
+  "slug": "reports-cash-flow",
+  "w": 1440,
+  "h": 1113
+ },
+ {
+  "id": "1123:24076",
+  "name": "Manager \u2014 Reports \u00b7 Trial Balance",
+  "slug": "reports-trial-balance",
+  "w": 1440,
+  "h": 1431
+ },
+ {
+  "id": "1123:24488",
+  "name": "Manager \u2014 Reports \u00b7 Receivables",
+  "slug": "reports-receivables",
+  "w": 1440,
+  "h": 1211
+ },
+ {
+  "id": "1123:24878",
+  "name": "Manager \u2014 Reports \u00b7 Payables",
+  "slug": "reports-payables",
+  "w": 1440,
+  "h": 1178
+ },
+ {
+  "id": "1123:25259",
+  "name": "Manager \u2014 Agent",
+  "slug": "agent",
+  "w": 1440,
+  "h": 1114
+ },
+ {
+  "id": "1123:25488",
+  "name": "Manager \u2014 Settings",
+  "slug": "settings",
+  "w": 1440,
+  "h": 1147
+ },
+ {
+  "id": "1123:25787",
+  "name": "Manager \u2014 Support",
+  "slug": "support",
+  "w": 1440,
+  "h": 1145
+ }
+]

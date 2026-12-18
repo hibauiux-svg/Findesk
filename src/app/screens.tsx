@@ -1,0 +1,123 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { combine, InteractiveScreen, topBarBehavior, type Behavior } from '../design/Interactive'
+import { useScreen } from '../design/ScreenView'
+import { SCREENS } from '../design/routes'
+import type { Override } from '../design/render'
+import type { DNode } from '../design/types'
+import { useStore } from '../store'
+import { agentBehavior, answerFor, type Msg } from './agent'
+import './app.css'
+
+/** Replace a text layer's content, keeping its style (multi-style texts take one string per style run). */
+export function setText(n: DNode, ...parts: string[]): Override {
+  const t = n.tx!
+  if (parts.length === 1 || t.seg.length <= 1) {
+    const c = parts.join('')
+    return { patch: { tx: { ...t, c, seg: t.seg.slice(0, 1).map((s) => ({ ...s, s: 0, e: c.length })) } } }
+  }
+  let pos = 0
+  const seg = t.seg.slice(0, parts.length).map((s, i) => { const out = { ...s, s: pos, e: pos + parts[i].length }; pos += parts[i].length; return out })
+  return { patch: { tx: { ...t, c: parts.join(''), seg } } }
+}
+
+const firstName = (name?: string) => (name ?? '').trim().split(/\s+/)[0]
+export function greeting(d = new Date()) {
+  const h = d.getHours()
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+}
+
+/** Personal touches on every app screen: greeting with the signed-in person's first name. */
+function personalBehavior(name: string | undefined): Behavior {
+  const first = firstName(name)
+  return {
+    patch(n) {
+      const c = n.tx?.c
+      if (!c) return
+      if (/^Good (morning|afternoon|evening), Priya$/.test(c)) return setText(n, `${greeting()}, ${first || 'Priya'}`)
+      if (first && c === 'How can we help, Priya?') return setText(n, `How can we help, ${first}?`)
+    },
+  }
+}
+
+export function AppPage() {
+  const { slug = 'overview' } = useParams()
+  const known = SCREENS.some((s) => s.slug === slug)
+  const data = useScreen(known ? slug : 'overview')
+  const { state } = useStore()
+  const [params, setParams] = useSearchParams()
+  const [msgs, setMsgs] = useState<Msg[]>([])
+  const [typing, setTyping] = useState(false)
+  const info = SCREENS.find((s) => s.slug === slug)
+
+  useEffect(() => { document.title = `${info?.title ?? 'Overview'} · FinDesk` }, [info])
+
+  const ask = useMemo(() => (q: string) => {
+    if (!q.trim()) return
+    setMsgs((m) => [...m, { from: 'you', text: q.trim() }])
+    setTyping(true)
+    window.setTimeout(() => { setTyping(false); setMsgs((m) => [...m, answerFor(q)]) }, 900)
+  }, [])
+
+  // Questions sent from other screens (/app/agent?q=…)
+  const q = params.get('q')
+  useEffect(() => {
+    if (slug === 'agent' && q) { ask(q); setParams({}, { replace: true }) }
+  }, [slug, q, ask, setParams])
+
+  const behavior = useMemo(() => combine(
+    topBarBehavior,
+    personalBehavior(state.user?.name),
+    slug === 'agent' ? agentBehavior(msgs, typing, ask, () => setMsgs([])) : undefined,
+  ), [state.user?.name, slug, msgs, typing, ask])
+
+  if (!known) return <Navigate to="/app/overview" replace />
+  if (!data) return null
+  return <InteractiveScreen key={slug} data={data} kind="app" behavior={behavior} title={info?.title} scrollKey={slug} />
+}
+
+/* ---- Loading ---- */
+export function LoadingPage() {
+  const data = useScreen('loading')
+  const nav = useNavigate()
+  const loc = useLocation()
+  const { state } = useStore()
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    document.title = 'Preparing your workspace · FinDesk'
+    const t1 = window.setTimeout(() => setStep(1), 900)
+    const t2 = window.setTimeout(() => setStep(2), 1800)
+    const t3 = window.setTimeout(() => nav('/app/overview', { replace: true }), 3000)
+    return () => { [t1, t2, t3].forEach(clearTimeout) }
+  }, [nav])
+  const joining = (loc.state as { joining?: boolean } | null)?.joining
+  const steps = ['Step 1 of 3 · Role', 'Step 2 of 3 · Organization', 'Step 3 of 3 · Done']
+  const behavior = useMemo<Behavior>(() => ({
+    patch(n) {
+      if (n.n === 'Progress' && n.t === 'RECTANGLE') return { replace: (box) => <div style={{ ...box, width: undefined }} className="load-fill" /> }
+      if (n.n === 'Step count') return setText(n, steps[step])
+      if (n.n === 'Title' && joining) return setText(n, 'Joining your team')
+      const c = n.tx?.c
+      if (c === 'Arc Traders Pvt Ltd' && state.org?.name) return setText(n, state.org.name)
+      if (c === 'Finance Manager' && state.role) return setText(n, state.role)
+      if (c === '3 Members' && state.invites.length) return setText(n, `${state.invites.length + 1} Members`)
+    },
+  }), [step, joining, state.org?.name, state.role, state.invites.length])
+  if (!data) return null
+  return <InteractiveScreen data={data} kind="fit" behavior={behavior} />
+}
+
+export const PAGE_TITLES: Record<string, string> = {
+  'onb-create-account': 'Create your account',
+  'onb-role': 'Your role',
+  'onb-organization': 'Organization profile',
+  'onb-team': 'Invite your team',
+  'onb-invited': 'Join your team',
+}
+
+export function DesignPage({ slug, behavior }: { slug: string; behavior?: Behavior }) {
+  const data = useScreen(slug)
+  useEffect(() => { document.title = `${PAGE_TITLES[slug] ?? 'FinDesk'} · FinDesk` }, [slug])
+  if (!data) return null
+  return <InteractiveScreen data={data} kind="fit" behavior={behavior} />
+}

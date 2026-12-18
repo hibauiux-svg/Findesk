@@ -86,7 +86,7 @@ export function decodeInvite(token: string): InvitePayload | null {
     const b64 = token.replace(/-/g, '+').replace(/_/g, '/')
     const json = decodeURIComponent(escape(atob(b64)))
     const p = JSON.parse(json)
-    return p && p.email && p.org ? p : null
+    return p && p.org ? p : null
   } catch {
     return null
   }

@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Logo } from '../components/Icons'
-import '../auth.css'
+import './legal.css'
 
 type Doc = { title: string; intro: string; sections: [string, string[]][] }
 
@@ -72,8 +71,9 @@ export default function Legal({ doc }: { doc: 'privacy' | 'terms' }) {
   return (
     <div className="legal">
       <header className="legal-top">
-        <Link to="/" className="auth-logo" aria-label="FinDesk home">
-          <Logo light={false} />
+        <Link to="/" className="legal-logo" aria-label="FinDesk home">
+          <svg viewBox="0 0 26 26" width="24" height="24" aria-hidden="true"><path d="M6 3h16l-2.2 5H11.6l-.9 3.6h7.6l-2.1 4.9h-6.7L7.4 23H2.6z" fill="#1e4634" /></svg>
+          FinDesk
         </Link>
         <nav>
           <Link to="/privacy" className={doc === 'privacy' ? 'on' : ''}>Privacy</Link>

@@ -1,33 +1,37 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import SignUp from './pages/SignUp'
-import SignIn from './pages/SignIn'
-import Role from './pages/Role'
-import Organization from './pages/Organization'
-import Team from './pages/Team'
-import Invite from './pages/Invite'
-import JoinTeam from './pages/JoinTeam'
-import Preparing from './pages/Preparing'
-import Joining from './pages/Joining'
-import Dashboard from './pages/Dashboard'
+import { AppPage, LoadingPage } from './app/screens'
+import { InvitePage, OrganizationPage, RolePage, SignOutPage, SignUpPage, TeamPage } from './app/onboarding'
 import Legal from './pages/Legal'
+import { useStore } from './store'
+
+function Home() {
+  const { state } = useStore()
+  if (state.user && state.org) return <Navigate to="/app/overview" replace />
+  if (state.user && !state.role) return <Navigate to="/onboarding/role" replace />
+  if (state.user) return <Navigate to="/onboarding/organization" replace />
+  return <Navigate to="/signup" replace />
+}
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/signup" replace />} />
-      <Route path="/signup" element={<SignUp />} />
-      <Route path="/signin" element={<SignIn />} />
-      <Route path="/onboarding/role" element={<Role />} />
-      <Route path="/onboarding/organization" element={<Organization />} />
-      <Route path="/onboarding/team" element={<Team />} />
-      <Route path="/join" element={<JoinTeam />} />
-      <Route path="/invite/:token" element={<Invite />} />
-      <Route path="/preparing" element={<Preparing />} />
-      <Route path="/joining" element={<Joining />} />
-      <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="/" element={<Home />} />
+      <Route path="/signup" element={<SignUpPage mode="signup" />} />
+      <Route path="/signin" element={<SignUpPage mode="signin" />} />
+      <Route path="/onboarding/role" element={<RolePage />} />
+      <Route path="/onboarding/organization" element={<OrganizationPage />} />
+      <Route path="/onboarding/team" element={<TeamPage />} />
+      <Route path="/invite/:token" element={<InvitePage />} />
+      <Route path="/join" element={<Navigate to="/invite/demo" replace />} />
+      <Route path="/preparing" element={<LoadingPage />} />
+      <Route path="/joining" element={<LoadingPage />} />
+      <Route path="/app" element={<Navigate to="/app/overview" replace />} />
+      <Route path="/app/:slug" element={<AppPage />} />
+      <Route path="/dashboard" element={<Navigate to="/app/overview" replace />} />
+      <Route path="/signout" element={<SignOutPage />} />
       <Route path="/privacy" element={<Legal doc="privacy" />} />
       <Route path="/terms" element={<Legal doc="terms" />} />
-      <Route path="*" element={<Navigate to="/signup" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

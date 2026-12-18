@@ -1,0 +1,32 @@
+/* Agent chat (inside the Agent canvas card, design coordinates) */
+.agent-chat { overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 4px 4px 12px; scrollbar-width: thin; scrollbar-color: #e8e0cf transparent; font-family: Inter, system-ui, sans-serif; }
+.agent-msg { display: flex; gap: 10px; align-items: flex-start; animation: agent-in .22s ease-out; }
+.agent-msg.you { justify-content: flex-end; }
+@keyframes agent-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.agent-av { flex: none; width: 32px; height: 32px; border-radius: 10px; background: #e9f3ec; display: grid; place-items: center; }
+.agent-bubble { max-width: 620px; padding: 12px 16px; border-radius: 14px; font: 400 15px/22px Inter, system-ui, sans-serif; color: #1d2b24; }
+.agent-bubble p { margin: 0; }
+.agent-msg.you .agent-bubble { background: #1e4634; color: #fffdf8; border-bottom-right-radius: 4px; font-weight: 500; }
+.agent-msg.agent .agent-bubble { background: #f3f9f5; border: 1px solid #ecf5ef; border-top-left-radius: 4px; }
+.agent-link { margin-top: 10px; border: 1px solid #d2e7d8; background: #fffdf8; color: #1e4634; font: 600 13px Inter, sans-serif; padding: 7px 12px; border-radius: 10px; cursor: pointer; }
+.agent-link:hover { background: #e9f3ec; }
+.agent-typing { display: flex; gap: 5px; padding: 16px; }
+.agent-typing i { width: 7px; height: 7px; border-radius: 50%; background: #6a7b72; animation: agent-dot 1s infinite ease-in-out; }
+.agent-typing i:nth-child(2) { animation-delay: .15s; }
+.agent-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes agent-dot { 0%, 80%, 100% { opacity: .25; transform: none; } 40% { opacity: 1; transform: translateY(-3px); } }
+
+/* Loading screen progress */
+.load-fill { position: absolute; left: 0; top: 0; height: 100%; border-radius: 999px; background: #f4a93b; animation: load-grow 2.6s cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes load-grow { from { width: 4%; } to { width: 100%; } }
+
+@media print {
+  .stage-outer { position: static; }
+}
+
+/* Small inline editor (e.g. your name on the invite screen) */
+.d-edit { display: flex; flex-direction: column; gap: 10px; padding: 8px; font-family: Inter, system-ui, sans-serif; }
+.d-edit label { display: flex; flex-direction: column; gap: 6px; font: 600 13px Inter, sans-serif; color: #1d2b24; }
+.d-edit input { font: 500 15px Inter, sans-serif; color: #1d2b24; padding: 10px 12px; border: 1px solid #c4ccc8; border-radius: 10px; outline: 0; background: #fffdf8; }
+.d-edit input:focus { border-color: #1e4634; box-shadow: 0 0 0 1px #1e4634; }
+.d-edit button { align-self: flex-end; border: 0; background: #1e4634; color: #fffdf8; font: 600 14px Inter, sans-serif; padding: 9px 16px; border-radius: 8px; cursor: pointer; }

@@ -1,0 +1,479 @@
+import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
+import { annotate, reskin, type Annotation, type Role } from './annotate'
+import { textStyleOf, type Hook, type Override } from './render'
+import { AppScreen, FitScreen } from './ScreenView'
+import { optionsFor } from './options'
+import { appPath, routeForLabel, searchScreens, slugForNav } from './routes'
+import type { DNode, ScreenData } from './types'
+
+/* Makes an exported design screen interactive. Generic controls (inputs, selects, toggles, checkboxes,
+   tabs, buttons, sidebar) work everywhere; a screen can add its own behaviour on top. */
+
+export interface Action { role: Role; node: DNode; label: string; el: HTMLElement }
+export interface PopItem { label: string; hint?: string; selected?: boolean; danger?: boolean; onPick: () => void }
+
+export interface UI {
+  ann: Annotation
+  value: (id: string) => string
+  setValue: (id: string, v: string) => void
+  text: (id: string) => string
+  isOn: (id: string) => boolean
+  tab: (groupId: string) => number
+  toast: (msg: string) => void
+  nav: (path: string) => void
+  menu: (el: HTMLElement, node: DNode, items: PopItem[], opts?: { width?: number; align?: 'left' | 'right' }) => void
+  popover: (el: HTMLElement, node: DNode, content: ReactNode, opts?: { width?: number; align?: 'left' | 'right' }) => void
+  close: () => void
+  focus: (textId: string) => void
+  findText: (match: string | RegExp) => DNode | undefined
+}
+
+export interface Behavior {
+  patch?: (n: DNode, ui: UI) => Override | undefined
+  onAction?: (a: Action, ui: UI) => boolean | void
+  onEnter?: (textId: string, value: string, ui: UI) => boolean | void
+  onInput?: (textId: string, value: string, el: HTMLInputElement | HTMLTextAreaElement, ui: UI) => void
+  overlay?: (ui: UI) => ReactNode
+  /** Treat this input's sample text as a hint rather than a filled-in value. */
+  placeholder?: (n: DNode) => boolean
+}
+
+const solidFill = (c: string): DNode['f'] => [{ t: 'S', a: 1, c }]
+
+interface Pop { x: number; y: number; s: number; width: number; items?: PopItem[]; content?: ReactNode }
+
+export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
+  data: ScreenData; kind: 'app' | 'fit'; behavior?: Behavior; title?: string; scrollKey?: string
+}) {
+  const navigate = useNavigate()
+  const ann = useMemo(() => annotate(data.tree), [data])
+  const [vals, setVals] = useState<Record<string, string>>({})
+  const [flags, setFlags] = useState<Record<string, boolean>>({})
+  const [tabs, setTabs] = useState<Record<string, number>>({})
+  const [pop, setPop] = useState<Pop | null>(null)
+  const [toastMsg, setToastMsg] = useState<{ msg: string; key: number } | null>(null)
+  const toastTimer = useRef<number>()
+  const inputs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({})
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const role = (id: string) => ann.roles.get(id)
+  const ui: UI = {
+    ann,
+    value: (id) => {
+      if (id in vals) return vals[id]
+      const r = role(id)
+      const n = ann.byId.get(id)
+      if (r?.kind === 'input' && (r.placeholder || behavior?.placeholder?.(n!))) return ''
+      return n?.tx?.c ?? ''
+    },
+    setValue: (id, v) => setVals((s) => ({ ...s, [id]: v })),
+    text: (id) => vals[id] ?? ann.byId.get(id)?.tx?.c ?? '',
+    isOn: (id) => {
+      if (id in flags) return flags[id]
+      const r = role(id)
+      return r?.kind === 'toggle' || r?.kind === 'check' ? r.on : false
+    },
+    tab: (g) => tabs[g] ?? (role(g) as Extract<Role, { kind: 'tabs' }> | undefined)?.selected ?? 0,
+    toast: (msg) => {
+      window.clearTimeout(toastTimer.current)
+      setToastMsg({ msg, key: Date.now() })
+      toastTimer.current = window.setTimeout(() => setToastMsg(null), 2600)
+    },
+    nav: (p) => navigate(p),
+    menu: (el, node, items, opts) => setPop(place(el, node, opts, { items })),
+    popover: (el, node, content, opts) => setPop(place(el, node, opts, { content })),
+    close: () => setPop(null),
+    focus: (id) => inputs.current[id]?.focus(),
+    findText: (m) => {
+      const hit = (n: DNode) => !!n.tx && (typeof m === 'string' ? n.tx.c.trim() === m : m.test(n.tx.c))
+      let any: DNode | undefined
+      for (const n of ann.byId.values()) {
+        if (!hit(n)) continue
+        const k = ann.roles.get(n.i)?.kind
+        if (k === 'input' || k === 'select') return n // controls win over labels with the same text
+        any ??= n
+      }
+      return any
+    },
+  }
+  const uiRef = useRef(ui)
+  uiRef.current = ui
+
+  const act = useCallback((a: Action) => {
+    const u = uiRef.current
+    u.close()
+    if (behavior?.onAction?.(a, u)) return
+    defaultAction(a, u, { title, pickFile: () => fileInput.current?.click(), ann })
+  }, [behavior, title, ann])
+
+  const hook: Hook = (n) => {
+    const r = role(n.i)
+    const base = r ? generic(n, r) : undefined
+    const extra = behavior?.patch?.(n, uiRef.current)
+    if (!extra) return base
+    if (!base) return extra
+    return { ...base, ...extra, patch: { ...base.patch, ...extra.patch }, props: { ...base.props, ...extra.props }, style: { ...base.style, ...extra.style } }
+  }
+
+  function generic(n: DNode, r: Role): Override | undefined {
+    const click = (label: string) => ({
+      onClick: (e: React.MouseEvent<HTMLElement>) => { e.stopPropagation(); act({ role: r, node: n, label, el: e.currentTarget }) },
+    })
+    switch (r.kind) {
+      case 'nav':
+        return { className: 'd-nav', props: click(r.label) }
+      case 'button':
+        return { className: r.dark ? 'd-btn d-dark' : 'd-btn', props: { ...click(r.label), role: 'button', tabIndex: 0 } }
+      case 'link':
+        return { className: 'd-link', props: click(r.label) }
+      case 'icon':
+        return { className: 'd-icon', props: click(r.name) }
+      case 'row':
+        return { className: r.arrow ? 'd-row d-click' : 'd-row', props: r.arrow ? click(r.label) : undefined }
+      case 'tab':
+        return { className: 'd-tab', props: { onClick: (e: React.MouseEvent<HTMLElement>) => { e.stopPropagation(); setTabs((s) => ({ ...s, [r.group]: r.index })); act({ role: r, node: n, label: textsIn(n), el: e.currentTarget }) } } }
+      case 'tabs': {
+        const sel = ui.tab(n.i)
+        if (sel === r.selected) return undefined
+        const kids = n.k!.map((c) => {
+          const i = r.items.indexOf(c.i)
+          if (i < 0) return c
+          const onTpl = ann.byId.get(r.items[r.selected])!
+          const offTpl = ann.byId.get(r.items[r.selected === 0 ? 1 : 0])!
+          if (i === sel) return reskin(c, onTpl)
+          if (i === r.selected) return reskin(c, offTpl)
+          return c
+        })
+        return { patch: { k: kids } }
+      }
+      case 'toggle': {
+        const on = ui.isOn(n.i)
+        const k = n.k!.map((c) => (c.i === r.knob ? { ...c, x: on ? r.onX : r.offX } : c))
+        const orig = n.f?.[0]?.c ?? '#1e4634'
+        const onC = r.on ? orig : '#1e4634'
+        const offC = r.on ? '#f1ece1' : orig
+        return {
+          className: 'd-toggle',
+          patch: { k, f: solidFill(on ? onC : offC) },
+          props: { role: 'switch', 'aria-checked': on, onClick: (e: React.MouseEvent<HTMLElement>) => { e.stopPropagation(); setFlags((s) => ({ ...s, [n.i]: !on })); act({ role: { ...r, on: !on }, node: n, label: '', el: e.currentTarget }) } },
+        }
+      }
+      case 'check': {
+        const on = ui.isOn(n.i)
+        const props = { role: 'checkbox', 'aria-checked': on, onClick: (e: React.MouseEvent<HTMLElement>) => { e.stopPropagation(); setFlags((s) => ({ ...s, [n.i]: !on })); act({ role: { ...r, on: !on }, node: n, label: '', el: e.currentTarget }) } }
+        if (on === r.on) return { className: 'd-check', props }
+        if (on) return {
+          className: 'd-check', props,
+          patch: { f: solidFill('#1e4634'), s: undefined, sw: undefined },
+          extra: <svg viewBox="0 0 16 16" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}><path d="M4 8.2l2.6 2.6L12 5.4" fill="none" stroke="#fffdf8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+        }
+        return { className: 'd-check', props, patch: { f: solidFill('#fffdf8'), s: [{ t: 'S', a: 1, c: '#c4ccc8' }], sw: 1, k: [] } }
+      }
+      case 'selectFrame':
+        return {
+          className: 'd-field d-click',
+          props: {
+            role: 'combobox', tabIndex: 0,
+            onClick: (e: React.MouseEvent<HTMLElement>) => {
+              e.stopPropagation()
+              const el = e.currentTarget
+              const cur = ui.text(r.textId)
+              const a: Action = { role: r, node: n, label: cur, el }
+              if (behavior?.onAction?.(a, uiRef.current)) return
+              const opts = optionsFor(cur, fieldLabel(ann, n))
+              ui.menu(el, n, opts.map((o) => ({ label: o, selected: o === cur, onPick: () => { ui.setValue(r.textId, o); ui.close() } })), { width: Math.max(n.w, 200) })
+            },
+          },
+        }
+      case 'select': {
+        const cur = vals[n.i]
+        if (cur == null) return undefined
+        const changedFromPlaceholder = /^select /i.test(n.tx!.c)
+        return {
+          patch: {
+            w: r.width,
+            tx: { ...n.tx!, c: cur, ar: 'HEIGHT', tr: 1, ml: 1, seg: n.tx!.seg.slice(0, 1).map((s) => ({ ...s, s: 0, e: cur.length, fl: changedFromPlaceholder ? [{ t: 'S', a: 1, c: '#1d2b24' }] : s.fl })) },
+          },
+        }
+      }
+      case 'input':
+        return {
+          replace: (box, pn) => <LiveInput key={n.i} n={pn} r={behavior?.placeholder?.(n) ? { ...r, placeholder: true } : r} box={box} ui={uiRef.current} vals={vals} setVals={setVals} reg={(el) => { inputs.current[n.i] = el }}
+            onEnter={(v) => { const u = uiRef.current; if (behavior?.onEnter?.(n.i, v, u)) return; defaultEnter(n, v, u) }}
+            onInput={(v, el) => behavior?.onInput?.(n.i, v, el, uiRef.current)}
+            password={r.password && !flags[`show:${n.i}`]} />,
+        }
+      case 'passwordShow': {
+        const shown = !!flags[`show:${r.input}`]
+        return {
+          className: 'd-link',
+          patch: shown ? { tx: { ...n.tx!, c: 'Hide', seg: n.tx!.seg.map((s) => ({ ...s, e: 4 })) } } : undefined,
+          props: { onClick: (e: React.MouseEvent<HTMLElement>) => { e.stopPropagation(); setFlags((s) => ({ ...s, [`show:${r.input}`]: !shown })); setTimeout(() => uiRef.current.focus(r.input)) } },
+        }
+      }
+    }
+  }
+
+  const overlay = (
+    <>
+      <input ref={fileInput} type="file" hidden multiple onChange={(e) => {
+        const files = [...(e.target.files ?? [])]
+        if (files.length) ui.toast(files.length === 1 ? `“${files[0].name}” uploaded` : `${files.length} files uploaded`)
+        e.target.value = ''
+      }} />
+      {behavior?.overlay?.(ui)}
+    </>
+  )
+
+  const screen = kind === 'app'
+    ? <AppScreen data={data} hook={hook} overlay={null} scrollKey={scrollKey} />
+    : <FitScreen data={data} hook={hook} overlay={null} />
+
+  return (
+    <>
+      {screen}
+      {overlay}
+      {pop && createPortal(
+        <>
+          <div className="d-pop-scrim" onMouseDown={() => setPop(null)} onWheel={() => setPop(null)} />
+          <div className="d-pop" style={{ left: pop.x, top: pop.y, width: pop.width, transform: `scale(${pop.s})` }} onMouseDown={(e) => e.stopPropagation()}>
+            {pop.items ? pop.items.map((it, i) => (
+              <button key={i} className={`d-pop-item${it.selected ? ' sel' : ''}${it.danger ? ' danger' : ''}`} onClick={it.onPick}>
+                <span>{it.label}{it.hint && <small>{it.hint}</small>}</span>
+                {it.selected && <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.2l3 3L12.5 5" fill="none" stroke="#1e4634" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+              </button>
+            )) : pop.content}
+          </div>
+        </>,
+        document.body,
+      )}
+      {toastMsg && createPortal(<div key={toastMsg.key} className="d-toast" role="status">{toastMsg.msg}</div>, document.body)}
+    </>
+  )
+}
+
+function place(el: HTMLElement, node: DNode, opts: { width?: number; align?: 'left' | 'right' } | undefined, body: Pick<Pop, 'items' | 'content'>): Pop {
+  const rect = el.getBoundingClientRect()
+  const s = rect.width / node.w || 1
+  const width = opts?.width ?? Math.max(node.w, 200)
+  let x = opts?.align === 'right' ? rect.right - width * s : rect.left
+  x = Math.max(8, Math.min(x, window.innerWidth - width * s - 8))
+  const estH = (body.items ? body.items.length * 38 + 12 : 320) * s
+  let y = rect.bottom + 6 * s
+  if (y + estH > window.innerHeight - 8 && rect.top - estH - 6 * s > 8) y = rect.top - estH - 6 * s
+  return { x, y, s, width, ...body }
+}
+
+const textsIn = (n: DNode): string => (n.tx ? n.tx.c : (n.k ?? []).map(textsIn).filter(Boolean).join(' ')).trim()
+
+function fieldLabel(ann: Annotation, frame: DNode): string {
+  const p = ann.parent.get(frame.i)
+  const lab = p?.k?.find((c) => c.tx && c !== frame && c.y < frame.y)
+  return lab?.tx?.c ?? ''
+}
+
+function LiveInput({ n, r, box, ui, vals, setVals, reg, onEnter, onInput, password }: {
+  n: DNode; r: Extract<Role, { kind: 'input' }>; box: CSSProperties; ui: UI; vals: Record<string, string>
+  setVals: (f: (s: Record<string, string>) => Record<string, string>) => void
+  reg: (el: HTMLInputElement | HTMLTextAreaElement | null) => void
+  onEnter: (v: string) => void; onInput: (v: string, el: HTMLInputElement | HTMLTextAreaElement) => void; password: boolean
+}) {
+  const ts = textStyleOf(n)
+  const value = n.i in vals ? vals[n.i] : r.placeholder ? '' : n.tx!.c
+  const style: CSSProperties = {
+    ...box, ...ts, width: r.width, color: r.placeholder ? '#1d2b24' : ts.color,
+    ['--ph' as string]: (ts.color as string) ?? '#6a7b72',
+  }
+  const common = {
+    className: 'd-input',
+    value,
+    placeholder: r.placeholder ? n.tx!.c : '',
+    'aria-label': r.placeholder ? n.tx!.c : n.n,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { const v = e.target.value; setVals((s) => ({ ...s, [n.i]: v })); onInput(v, e.target) },
+    onClick: (e: React.MouseEvent) => e.stopPropagation(),
+  }
+  if (r.multiline) {
+    const frame = ui.ann.byId.get(r.frame)!
+    return <textarea ref={reg} {...common} style={{ ...style, height: frame.h - n.y * 2 + 4, resize: 'none', whiteSpace: 'pre-wrap' }} onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) onEnter(value) }} />
+  }
+  const type = r.password ? (password ? 'password' : 'text') : /email/i.test(n.tx!.c + n.n) ? 'email' : 'text'
+  return <input ref={reg} {...common} type={type} autoComplete={r.password ? 'current-password' : /email/i.test(n.tx!.c) ? 'email' : /full name/i.test(n.tx!.c) ? 'name' : 'off'} style={style} onKeyDown={(e) => { if (e.key === 'Enter') onEnter(value) }} />
+}
+
+/* ---- Defaults for buttons and links that no screen handles itself ---- */
+
+const DONE: [RegExp, string | ((l: string) => string)][] = [
+  [/^approve as it is/i, 'Approved as it is'],
+  [/^approve/i, 'Approved — the entries move to Approved'],
+  [/send back/i, 'Sent back with your note'],
+  [/^update and send/i, 'Updated and sent back for review'],
+  [/^(resend|send again)/i, 'Sent again'],
+  [/^remind/i, 'Reminder sent'],
+  [/^send invites?/i, 'Invites sent'],
+  [/^send for approval/i, 'Sent for approval'],
+  [/^send/i, 'Sent'],
+  [/^save/i, 'Saved'],
+  [/^sync/i, 'Synced just now'],
+  [/^match/i, 'Matched'],
+  [/^pay now/i, 'Payment scheduled for today'],
+  [/^remove/i, 'Removed'],
+  [/^sign off/i, 'Signed off for this month'],
+  [/^generate/i, 'Report updated'],
+  [/^(assign|reassign)/i, 'Task assigned'],
+  [/^(create|add|new|record)/i, (l) => `${l} — started`],
+  [/^(connect|import from)/i, (l) => `${l.replace(/^Import from /, 'Connecting ')}…`],
+  [/^cancel/i, 'Cancelled'],
+  [/^do it/i, 'Done — added to your tasks'],
+  [/^(message|chat with support|ask )/i, 'Message sent'],
+  [/^(book|call)/i, 'Request sent — we’ll confirm the time by email'],
+  [/^(show full number)/i, 'Code sent to your phone to reveal the number'],
+  [/^(change|edit)/i, 'Editing'],
+  [/^(load|show all|see all|view all)/i, 'Showing everything'],
+  [/^duplicate/i, 'Duplicated'],
+  [/^(filter|oldest first)/i, 'Sorted'],
+  [/^(reset link)/i, 'A new link was created'],
+  [/^(log out other)/i, 'Other devices were logged out'],
+]
+
+function defaultAction(a: Action, ui: UI, ctx: { title?: string; pickFile: () => void; ann: Annotation }) {
+  const { role: r, label } = a
+  if (r.kind === 'nav') {
+    const slug = slugForNav(label)
+    if (slug) ui.nav(appPath(slug))
+    return
+  }
+  if (r.kind === 'tab' || r.kind === 'toggle' || r.kind === 'check') return
+  if (r.kind === 'icon') {
+    if (r.name === 'notifications') return ui.popover(a.el, a.node, <Notifications ui={ui} />, { width: 340, align: 'right' })
+    if (r.name === 'avatar') return ui.menu(a.el, a.node, [
+      { label: 'My profile', onPick: () => ui.nav(appPath('settings')) },
+      { label: 'Settings', onPick: () => ui.nav(appPath('settings')) },
+      { label: 'Help & support', onPick: () => ui.nav(appPath('support')) },
+      { label: 'Sign out', danger: true, onPick: () => ui.nav('/signout') },
+    ], { width: 200, align: 'right' })
+    if (/download|icon\/dl/i.test(r.name)) return downloadCsv(ctx.ann, ctx.title, ui)
+    if (/more/i.test(r.name)) return ui.menu(a.el, a.node, [
+      { label: 'Open', onPick: () => { ui.close(); ui.toast('Opened') } },
+      { label: 'Download', onPick: () => { ui.close(); downloadCsv(ctx.ann, ctx.title, ui) } },
+      { label: 'Share link', onPick: () => { ui.close(); copy(window.location.href, ui, 'Link copied') } },
+    ], { width: 180, align: 'right' })
+    if (/close|cancel|icon\/x/i.test(r.name)) return ui.toast('Removed')
+    return
+  }
+  if (r.kind === 'row') return ui.toast(`Opening ${label}`)
+  const route = routeForLabel(label)
+  if (route) return ui.nav(appPath(route))
+  if (/^(export|excel|download)/i.test(label)) return downloadCsv(ctx.ann, ctx.title, ui)
+  if (/^pdf$|^notice pdf|print/i.test(label)) return window.print()
+  if (/^email$/i.test(label)) return ui.toast('Report emailed to you')
+  if (/upload|import$|drop a file|no file|browse/i.test(label)) return ctx.pickFile()
+  if (/^(ask|why|what|who|how|which)/i.test(label) && /\?|^ask/i.test(label)) return ui.nav(`${appPath('agent')}?q=${encodeURIComponent(label.replace(/^Ask (FinDesk agent|our CA|\w+)$/i, ''))}`)
+  if (/copy/i.test(label)) return copy(window.location.origin + '/invite/demo', ui, 'Link copied')
+  const hit = DONE.find(([re]) => re.test(label))
+  if (hit) return ui.toast(typeof hit[1] === 'string' ? hit[1] : hit[1](label))
+  if (label) ui.toast(label)
+}
+
+function defaultEnter(n: DNode, v: string, ui: UI) {
+  if (!v.trim()) return
+  if (/ask/i.test(n.tx!.c)) return ui.nav(`${appPath('agent')}?q=${encodeURIComponent(v)}`)
+  if (/^search/i.test(n.tx!.c)) return ui.toast(`Showing results for “${v}”`)
+}
+
+export function copy(text: string, ui: UI, msg: string) {
+  navigator.clipboard?.writeText(text).then(() => ui.toast(msg), () => ui.toast(text))
+}
+
+function downloadCsv(ann: Annotation, title = 'export', ui: UI) {
+  const rows: string[][] = []
+  for (const [id, r] of ann.roles) {
+    if (r.kind !== 'row') continue
+    const n = ann.byId.get(id)!
+    const cells = (n.k ?? []).filter((c) => !c.hid).map(textsIn).filter(Boolean)
+    if (cells.length) rows.push(cells)
+  }
+  if (!rows.length) return ui.toast('Nothing to export here yet')
+  const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+  a.download = `${title.replace(/[^\w]+/g, '-').toLowerCase()}.csv`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  ui.toast('Export downloaded')
+}
+
+function Notifications({ ui }: { ui: UI }) {
+  const items = [
+    ['14 entries waiting for your approval', '₹2,08,000 in payments · 5 sent by Rahul', 'review-to-approve'],
+    ['GSTR-9 annual return due in 15 days', 'Prepared by Rahul · waiting for your review', 'tax-and-compliance-due-dates'],
+    ['Meera is stuck on ICICI reconciliation', 'No December statement from the bank for 2 days', 'banking-reconciliation'],
+    ['Sneha Pillai hasn’t joined yet', 'Invite expires in 7 days', 'workspace-invitations'],
+  ]
+  return (
+    <div className="d-notes">
+      <div className="d-notes-h">Notifications<button onClick={() => { ui.close(); ui.toast('All caught up') }}>Mark all read</button></div>
+      {items.map(([t, s, slug]) => (
+        <button key={t} className="d-note" onClick={() => { ui.close(); ui.nav(appPath(slug)) }}>
+          <i /><span><b>{t}</b><small>{s}</small></span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Top bar: live search with suggestions, the Add menu. Shared by every app screen. */
+export const topBarBehavior: Behavior = {
+  onInput(id, v, el, ui) {
+    const n = ui.ann.byId.get(id)!
+    if (n.n !== 'Search Placeholder') return
+    const frame = ui.ann.parent.get(id)!
+    const hits = searchScreens(v)
+    if (!v.trim()) return ui.close()
+    ui.menu(el.parentElement as HTMLElement, frame, hits.length ? hits.map((h) => ({ label: h.title, hint: h.sub ? h.group : undefined, onPick: () => { ui.close(); ui.nav(appPath(h.slug)) } })) : [{ label: `No screens match “${v}”`, onPick: () => ui.close() }], { width: frame.w })
+    setTimeout(() => el.focus())
+  },
+  onEnter(id, v, ui) {
+    const n = ui.ann.byId.get(id)!
+    if (n.n !== 'Search Placeholder') return
+    const hit = searchScreens(v)[0]
+    if (hit) { ui.close(); ui.nav(appPath(hit.slug)) } else ui.toast(`No results for “${v}”`)
+    return true
+  },
+  onAction(a, ui) {
+    if (a.node.n === 'Add Action') {
+      const go = (slug: string, msg: string) => () => { ui.close(); ui.nav(appPath(slug)); ui.toast(msg) }
+      ui.menu(a.el, a.node, [
+        { label: 'New sales invoice', onPick: go('accounting-sales', 'New invoice started') },
+        { label: 'New purchase bill', onPick: go('accounting-purchases', 'New bill started') },
+        { label: 'Record expense', onPick: go('accounting-expenses', 'New expense started') },
+        { label: 'Record payment', onPick: go('accounting-payments', 'New payment started') },
+        { label: 'Record receipt', onPick: go('accounting-receipts', 'New receipt started') },
+        { label: 'Journal entry', onPick: go('accounting-journal-entries', 'New journal started') },
+        { label: 'Upload documents', onPick: go('documents-bills-and-invoices', 'Choose files to upload') },
+        { label: 'Invite a team member', onPick: go('workspace-invitations', 'Add their email to invite them') },
+      ], { width: 240, align: 'right' })
+      return true
+    }
+  },
+}
+
+export function combine(...bs: (Behavior | undefined)[]): Behavior {
+  const list = bs.filter(Boolean) as Behavior[]
+  return {
+    patch: (n, ui) => {
+      let out: Override | undefined
+      for (const b of list) {
+        const o = b.patch?.(n, ui)
+        if (o) out = out ? { ...out, ...o, patch: { ...out.patch, ...o.patch }, props: { ...out.props, ...o.props }, style: { ...out.style, ...o.style } } : o
+      }
+      return out
+    },
+    onAction: (a, ui) => list.some((b) => b.onAction?.(a, ui)),
+    onEnter: (id, v, ui) => list.some((b) => b.onEnter?.(id, v, ui)),
+    placeholder: (n) => list.some((b) => b.placeholder?.(n)),
+    onInput: (id, v, el, ui) => list.forEach((b) => b.onInput?.(id, v, el, ui)),
+    overlay: (ui) => <>{list.map((b, i) => <span key={i}>{b.overlay?.(ui)}</span>)}</>,
+  }
+}
