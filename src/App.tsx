@@ -2,13 +2,9 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppPage, LoadingPage } from './app/screens'
 import { InvitePage, OrganizationPage, RolePage, SignOutPage, SignUpPage, TeamPage } from './app/onboarding'
 import Legal from './pages/Legal'
-import { useStore } from './store'
 
+/** The link always starts the onboarding from the first screen (Create account). */
 function Home() {
-  const { state } = useStore()
-  if (state.user && state.org) return <Navigate to="/app/overview" replace />
-  if (state.user && !state.role) return <Navigate to="/onboarding/role" replace />
-  if (state.user) return <Navigate to="/onboarding/organization" replace />
   return <Navigate to="/signup" replace />
 }
 
