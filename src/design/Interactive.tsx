@@ -19,6 +19,8 @@ export interface UI {
   value: (id: string) => string
   setValue: (id: string, v: string) => void
   text: (id: string) => string
+  /** True once the person has typed in this field or picked a value for it. */
+  touched: (id: string) => boolean
   isOn: (id: string) => boolean
   tab: (groupId: string) => number
   toast: (msg: string) => void
@@ -70,6 +72,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
     },
     setValue: (id, v) => setVals((s) => ({ ...s, [id]: v })),
     text: (id) => vals[id] ?? ann.byId.get(id)?.tx?.c ?? '',
+    touched: (id) => id in vals,
     isOn: (id) => {
       if (id in flags) return flags[id]
       const r = role(id)
@@ -471,6 +474,14 @@ export const topBarBehavior: Behavior = {
       return true
     }
   },
+}
+
+/** Shows a button as inactive (dimmed, not clickable) until `ready` says the form is filled in. */
+export function activeWhen(buttonName: string | ((n: DNode) => boolean), ready: (ui: UI) => boolean): Behavior {
+  const is = typeof buttonName === 'string' ? (n: DNode) => n.n === buttonName : buttonName
+  return {
+    patch: (n, ui) => (is(n) && !ready(ui) ? { patch: { op: 0.4 }, style: { pointerEvents: 'none' }, props: { 'aria-disabled': true } } : undefined),
+  }
 }
 
 export function combine(...bs: (Behavior | undefined)[]): Behavior {

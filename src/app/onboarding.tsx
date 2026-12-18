@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { reskin } from '../design/annotate'
-import { copy, type Behavior, type UI } from '../design/Interactive'
+import { activeWhen, combine, copy, type Behavior, type UI } from '../design/Interactive'
 import type { DNode } from '../design/types'
 import { supabaseConfigured } from '../lib/supabase'
 import {
@@ -109,9 +109,13 @@ export function SignUpPage({ mode }: { mode: 'signup' | 'signin' }) {
       onEnter(_id, _v, ui) { finish(ui); return true },
     }
   }, [signin, nav, update])
+  // The main button turns active once every field has something typed in it.
+  const withState = useMemo(() => combine(behavior, activeWhen('Save Role Button', (ui) =>
+    (signin || !!ui.value(byText(ui, /^Full name$/)).trim()) && !!ui.value(byText(ui, /^Email address$/)).trim()
+    && !!ui.value(byText(ui, /^(Use 8\+ characters|Your password)/)))), [behavior, signin])
 
   useEffect(() => { document.title = `${signin ? 'Sign in' : 'Create your account'} · FinDesk` }, [signin])
-  return <DesignPage key={mode} slug="onb-create-account" behavior={behavior} />
+  return <DesignPage key={mode} slug="onb-create-account" behavior={withState} />
 }
 
 /* ---- Role ---- */
@@ -120,21 +124,35 @@ export function RolePage() {
   const nav = useNavigate()
   const { state, update } = useStore()
   const [sel, setSel] = useState(() => {
-    const i = ['Business Owner', 'Finance Manager', 'CAs and auditors'].indexOf(state.role ?? '')
-    return i < 0 ? 1 : i
+    // Nothing is chosen until the person picks a role (or comes back to change it).
+    return ['Business Owner', 'Finance Manager', 'CAs and auditors'].indexOf(state.role ?? '')
   })
   const behavior = useMemo<Behavior>(() => ({
     patch(n, ui) {
+      const isIcon = (c: DNode) => !!c.svg && c.w === 48
+      if (isIcon(n)) {
+        // Each option keeps its own icon; only its colours follow the selected / unselected look.
+        const opt = ui.ann.parent.get(n.i)
+        const i = opt ? ROLE_OPTIONS.indexOf(opt.n) : -1
+        if (i < 0) return
+        const darkInDesign = opt!.n === 'Finance Manager Option'
+        if ((i === sel) === darkInDesign) return
+        const svgMap: Record<string, string> = darkInDesign ? { '#1E4634': '#E9F3EC', white: '#1E4634' } : { '#1E4634': 'white', '#E9F3EC': '#1E4634' }
+        return { svgMap }
+      }
       const i = ROLE_OPTIONS.indexOf(n.n)
       if (i < 0) return
       const root = ui.ann.parent.get(n.i)!
       const on = root.k!.find((c) => c.n === 'Finance Manager Option')!
       const off = root.k!.find((c) => c.n === 'Business Owner Option')!
       const look = i === sel ? (n === on ? undefined : reskin(n, on)) : n === on ? reskin(n, off) : undefined
-      return { className: 'd-tab', patch: look ? { k: look.k, f: look.f, s: look.s, sw: look.sw } : undefined, props: { role: 'radio', 'aria-checked': i === sel, onClick: () => setSel(i) } }
+      const own = n.k?.find(isIcon)
+      const kids = look?.k?.map((c) => (own && isIcon(c) ? own : c))
+      return { className: 'd-tab', patch: look ? { k: kids, f: look.f, s: look.s, sw: look.sw } : undefined, props: { role: 'radio', 'aria-checked': i === sel, onClick: () => setSel(i) } }
     },
     onAction(a, ui) {
       if (a.label === 'Save Role') {
+        if (sel < 0) return true
         const opt = ui.ann.byId.values()
         let title = ''
         for (const n of opt) if (n.n === ROLE_OPTIONS[sel]) title = (n.k?.find((c) => /Content/.test(c.n))?.k?.[0]?.tx?.c ?? '').trim()
@@ -147,7 +165,8 @@ export function RolePage() {
       if (a.label === 'Skip for now') { nav('/onboarding/organization'); return true }
     },
   }), [sel, nav, update])
-  return <DesignPage slug="onb-role" behavior={behavior} />
+  const withState = useMemo(() => combine(behavior, activeWhen('Save Role Button', () => sel >= 0)), [behavior, sel])
+  return <DesignPage slug="onb-role" behavior={withState} />
 }
 
 /* ---- Organization ---- */
@@ -194,7 +213,11 @@ export function OrganizationPage() {
       onEnter(_id, _v, ui) { submit(ui); return true },
     }
   }, [nav, update])
-  return <DesignPage slug="onb-organization" behavior={behavior} />
+  // Create organization turns active once the name and the required choices are filled in.
+  const withState = useMemo(() => combine(behavior, activeWhen('Save Role Button', (ui) =>
+    !!ui.value(byText(ui, /^e\.g\. Arc Traders/)).trim()
+    && ['Select type', 'Select Country', 'Select State'].every((t) => !/^Select /.test(ui.text(byText(ui, t)))))), [behavior])
+  return <DesignPage slug="onb-organization" behavior={withState} />
 }
 
 /* ---- Invite your team ---- */
@@ -216,18 +239,23 @@ export function TeamPage() {
     })
     const send = async (ui: UI) => {
       const { rows } = rowsOf(ui)
-      const list = visible.map((i) => rows[i]).map((r) => ({ email: ui.value(textIn(r, 'Email Address')!.i).trim(), position: ui.text(textIn(r, 'Position')!.i) }))
+      const list = visible.map((i) => rows[i]).map((r) => {
+        const pos = textIn(r, 'Position')!.i
+        return { email: ui.value(textIn(r, 'Email Address')!.i).trim(), position: ui.text(pos), picked: ui.touched(pos) }
+      })
       const filled = list.filter((r) => r.email)
       const bad = filled.find((r) => !isEmail(r.email))
       if (bad) return ui.toast(`“${bad.email}” doesn’t look like an email address.`)
+      const noPos = filled.find((r) => !r.picked)
+      if (noPos) return ui.toast(`Choose a position for ${noPos.email}.`)
       if (!filled.length) return ui.toast('Add at least one email, or choose Skip for now.')
-      update({ invites: filled })
+      update({ invites: filled.map(({ email, position }) => ({ email, position })) })
       if (busyGuard.on) return
       busyGuard.on = true
       try {
         let links: string[]
         if (supabaseConfigured && state.orgId) {
-          const saved = await createInvites(state.orgId, filled)
+          const saved = await createInvites(state.orgId, filled.map(({ email, position }) => ({ email, position })))
           links = saved.map((s) => `${window.location.origin}/invite/${s.token}`)
         } else links = filled.map((f) => `${window.location.origin}/invite/${encodeInvite(payload(f.email, f.position))}`)
         await navigator.clipboard?.writeText(links.join('\n')).catch(() => undefined)
@@ -235,9 +263,28 @@ export function TeamPage() {
         setTimeout(() => nav('/preparing'), 1200)
       } catch (err) { ui.toast(friendlyError(err)) } finally { busyGuard.on = false }
     }
+    // The design's first row shows a typed example (alvi@…, Accountant in bold). On screen every row
+    // starts empty like the other rows; what the person types or picks takes the first row's filled style.
+    const restyle = (t: NonNullable<DNode['tx']>, c: string, look: NonNullable<DNode['tx']>) =>
+      ({ ...t, c, seg: look.seg.slice(0, 1).map((g) => ({ ...g, s: 0, e: c.length })) })
+    const fieldText = (n: DNode, ui: UI) => {
+      const { rows } = rowsOf(ui)
+      const row = rows.find((r) => textIn(r, n.n) === n)
+      if (!row || rows.length < 3) return
+      const filled = textIn(rows[0], n.n)!.tx!
+      if (n.n === 'Email Address') {
+        const empty = textIn(rows[1], n.n)!
+        const typed = !!ui.value(n.i)
+        return { patch: { x: empty.x, tx: restyle(n.tx!, empty.tx!.c, typed ? filled : empty.tx!) } }
+      }
+      const x = row === rows[0] ? textIn(rows[2], n.n)!.x : n.x
+      if (ui.touched(n.i)) { const c = ui.text(n.i); return { patch: { x, tx: { ...restyle(n.tx!, c, filled), al: 'LEFT', ar: 'HEIGHT' as const, tr: 1 as const, ml: 1 } } } }
+      if (row === rows[0]) { const empty = textIn(rows[2], n.n)!; return { patch: { x, tx: restyle(n.tx!, empty.tx!.c, empty.tx!) } } }
+    }
     return {
       placeholder: (n) => n.n === 'Email Address',
       patch(n, ui) {
+        if (n.n === 'Email Address' || n.n === 'Position') return fieldText(n, ui)
         const { rows, cancels } = rowsOf(ui)
         const ri = rows.indexOf(n), ci = cancels.indexOf(n)
         const idx = ri >= 0 ? ri : ci
@@ -290,7 +337,14 @@ export function TeamPage() {
       },
     }
   }, [visible, nav, update, state.org?.name, state.user?.name, state.role, state.orgId])
-  return <DesignPage slug="onb-team" behavior={behavior} />
+  // Send Invites turns active once a row has an email typed in and a position picked.
+  const withState = useMemo(() => combine(behavior, activeWhen('Save Role Button', (ui) => {
+    const root = ui.ann.byId.values().next().value as DNode
+    const rows = root.k!.filter((c) => c.n === 'Financial Year Field').sort((a, b) => a.y - b.y)
+    const find = (n: DNode, name: string): DNode | undefined => (n.n === name && n.tx ? n : (n.k ?? []).map((c) => find(c, name)).find(Boolean))
+    return visible.some((i) => rows[i] && !!ui.value(find(rows[i], 'Email Address')!.i).trim() && ui.touched(find(rows[i], 'Position')!.i))
+  })), [behavior, visible])
+  return <DesignPage slug="onb-team" behavior={withState} />
 }
 
 /* ---- You've been invited ---- */
