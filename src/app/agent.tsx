@@ -34,11 +34,11 @@ const AGENT_ICON = (
   <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z" fill="#1e4634" /><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#f4a93b" /></svg>
 )
 
-function Chat({ msgs, typing, ui }: { msgs: Msg[]; typing: boolean; ui: UI }) {
+function Chat({ msgs, typing, ui, width }: { msgs: Msg[]; typing: boolean; ui: UI; width: number }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => { ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: 'smooth' }) }, [msgs.length, typing])
   return (
-    <div ref={ref} className="agent-chat" style={{ position: 'absolute', left: 28, top: 109, width: 804, height: 745 }}>
+    <div ref={ref} className="agent-chat" style={{ position: 'absolute', left: 28, top: 109, width, height: 745 }}>
       {msgs.map((m, i) => (
         <div key={i} className={`agent-msg ${m.from}`}>
           {m.from === 'agent' && <span className="agent-av">{AGENT_ICON}</span>}
@@ -62,7 +62,7 @@ export function agentBehavior(msgs: Msg[], typing: boolean, ask: (q: string) => 
     patch(n, ui) {
       if (n.tx?.c.startsWith('Ask about payments')) inputId = n.i
       if (msgs.length && HIDE_WHEN_CHATTING.has(n.n)) return { patch: { hid: 1 } }
-      if (n.n === 'Agent canvas' && msgs.length) return { extra: <Chat msgs={msgs} typing={typing} ui={ui} /> }
+      if (n.n === 'Agent canvas' && msgs.length) return { extra: <Chat msgs={msgs} typing={typing} ui={ui} width={n.w - 56} /> }
       if (n.n === 'Suggestion') {
         const q = n.k?.[0]?.tx?.c ?? ''
         return { className: 'd-btn', props: { role: 'button', onClick: () => ask(q) } }

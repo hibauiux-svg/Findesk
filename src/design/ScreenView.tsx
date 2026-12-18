@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { DNodeView, RenderProvider, rgba, type Hook } from './render'
 import type { DNode, ScreenData } from './types'
+import { grow, shiftX, spread } from './reflow'
 import './design.css'
 
 /* Loads one exported screen (lazily) and shows it scaled to the window.
@@ -58,32 +59,29 @@ function fitMenu(menu: DNode, h: number): DNode {
 export function AppScreen({ data, hook, overlay, scrollKey }: { data: ScreenData; hook?: Hook; overlay?: ReactNode; scrollKey?: string }) {
   const vp = useViewport()
   const root = data.tree
-  // One scale for every app screen: the 1440x1024 design fits the window in both directions, so the
-  // dashboard never scrolls. Spare width goes to the backgrounds: the sidebar stays on the left, the top bar
-  // spans the window and the page content (with the top bar's controls) is centred in the space beside the sidebar.
-  // Screens taller than 1024 scroll vertically at the same scale.
+  // One scale for every app screen: the design's 1024px height fits the window, so the dashboard never
+  // scrolls, and the layout widens to fill the window's width. Taller screens scroll at the same scale.
   const s = Math.min(vp.w / 1440, vp.h / 1024)
   const W = Math.max(1440, vp.w / s)
   const stageH = vp.h / s
-  const dx = Math.round((W - 1440) / 2)
-  const chromeNames = ['Menu Container', 'Top Bar']
-  const content = root.k?.filter((c) => !chromeNames.includes(c.n)) ?? []
+  const dw = Math.round(W - 1440)
   const menu = root.k?.find((c) => c.n === 'Menu Container')
   const top = root.k?.find((c) => c.n === 'Top Bar')
+  // Everything beside the sidebar is laid out again for the window's width (see reflow.ts).
+  const content = useMemo(() => {
+    const kids = root.k?.filter((c) => c !== menu && c !== top) ?? []
+    const ox = menu?.w ?? 0
+    return spread(kids.map((c) => shiftX(c, -ox)), 1440 - ox, dw).map((c) => shiftX(c, ox))
+  }, [root, menu, top, dw])
+  const topFit = useMemo(() => (top ? grow(top, dw) : null), [top, dw])
   const menuFit = useMemo(() => (menu ? fitMenu(menu, Math.max(stageH, 640)) : null), [menu, stageH])
-  const topFit = useMemo(
-    () => (top ? { ...top, w: top.w + (W - 1440), k: top.k?.map((c) => ({ ...c, x: c.x + dx })) } : null),
-    [top, W, dx],
-  )
   return (
     <RenderProvider value={{ svgs: data.svgs, hook }}>
       <div className="stage-outer" style={{ background: rootBg(root) }}>
         <div className="stage" style={{ width: W, height: stageH, transform: `scale(${s})`, background: rootBg(root) }}>
           <div className="stage-scroll" key={scrollKey}>
             <div style={{ position: 'relative', width: W, height: root.h }}>
-              <div style={{ position: 'absolute', left: dx, top: 0, width: 1440, height: root.h }}>
-                {content.map((c) => <DNodeView key={c.i} node={c} />)}
-              </div>
+              {content.map((c) => <DNodeView key={c.i} node={c} />)}
             </div>
           </div>
           {menuFit && (

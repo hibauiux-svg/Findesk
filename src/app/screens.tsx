@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { combine, InteractiveScreen, topBarBehavior, type Behavior } from '../design/Interactive'
 import { useScreen } from '../design/ScreenView'
@@ -61,8 +61,9 @@ export function AppPage() {
 
   // Questions sent from other screens (/app/agent?q=…)
   const q = params.get('q')
+  const askedFromLink = useRef('')
   useEffect(() => {
-    if (slug === 'agent' && q) { ask(q); setParams({}, { replace: true }) }
+    if (slug === 'agent' && q && askedFromLink.current !== q) { askedFromLink.current = q; ask(q); setParams({}, { replace: true }) }
   }, [slug, q, ask, setParams])
 
   const behavior = useMemo(() => combine(

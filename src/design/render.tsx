@@ -203,7 +203,8 @@ function SvgLayer({ n, ox, oy, ov, svgs }: { n: DNode; ox: number; oy: number; o
   }
   const rb = n.svg!.rb ?? [0, 0, n.w, n.h]
   const { svg: clean, blurs } = extractBlurs(raw)
-  const html = recolor(clean.replace(/id="([^"]+)"/g, `id="${n.svg!.k}_$1"`).replace(/url\(#([^)]+)\)/g, `url(#${n.svg!.k}_$1)`), ov?.svgMap)
+  const stretchy = (n as DNode & { sx?: 1 }).sx ? clean.replace('<svg ', '<svg preserveAspectRatio="none" ') : clean
+  const html = recolor(stretchy.replace(/id="([^"]+)"/g, `id="${n.svg!.k}_$1"`).replace(/url\(#([^)]+)\)/g, `url(#${n.svg!.k}_$1)`), ov?.svgMap)
   const pos: CSSProperties = { position: 'absolute', left: bx + rb[0] - ox, top: by + rb[1] - oy, width: rb[2], height: rb[3] }
   const svgEl = (
     <div
