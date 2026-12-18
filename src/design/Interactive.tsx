@@ -175,7 +175,19 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
           },
           onMouseLeave: () => { window.clearTimeout(flyTimer.current); flyTimer.current = window.setTimeout(() => setFly(null), 180) },
         } : {}
-        return { className: 'd-nav', props: { ...click(r.label), ...hover, title: flyout ? undefined : r.label, 'aria-label': r.label, 'aria-haspopup': flyout ? 'menu' : undefined, role: 'link', tabIndex: 0 } }
+        // A section only opens its pages; the screen changes when a page is chosen.
+        const open = subs.length > 0 ? {
+          onClick: (e: React.MouseEvent<HTMLElement>) => {
+            e.stopPropagation()
+            window.clearTimeout(flyTimer.current)
+            if (flyout) setFly(placeFly(e.currentTarget, r.label, subs))
+            else if (inline) menuHover.set(r.label)
+          },
+          onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } },
+        } : click(r.label)
+        // Sidebar labels are visible, so a tooltip only covers the list; the icon rail keeps one for pages.
+        const tip = sidebar.collapsed && !subs.length ? r.label : undefined
+        return { className: 'd-nav', props: { ...open, ...hover, title: tip, 'aria-label': r.label, 'aria-haspopup': subs.length ? 'true' : undefined, 'aria-expanded': subs.length ? (here?.group === r.label || menuHover.group === r.label) : undefined, role: subs.length ? 'button' : 'link', tabIndex: 0 } }
       }
       case 'button':
         return { className: r.dark ? 'd-btn d-dark' : 'd-btn', props: { ...click(r.label), role: 'button', tabIndex: 0 } }
