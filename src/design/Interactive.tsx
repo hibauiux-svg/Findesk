@@ -6,7 +6,7 @@ import { textStyleOf, type Hook, type Override } from './render'
 import { AppScreen, FitScreen, sidebar } from './ScreenView'
 import { optionsFor } from './options'
 import { DetailSheet, FormSheet, NoteSheet, formFor, rowPairs } from './sheets'
-import { appPath, routeForLabel, searchScreens, slugForNav } from './routes'
+import { SCREENS, appPath, routeForLabel, searchScreens, slugForNav } from './routes'
 import type { DNode, ScreenData } from './types'
 
 /* Makes an exported design screen interactive. Generic controls (inputs, selects, toggles, checkboxes,
@@ -27,7 +27,9 @@ export interface UI {
   toast: (msg: string) => void
   nav: (path: string) => void
   menu: (el: HTMLElement, node: DNode, items: PopItem[], opts?: { width?: number; align?: 'left' | 'right' }) => void
-  popover: (el: HTMLElement, node: DNode, content: ReactNode, opts?: { width?: number; align?: 'left' | 'right' }) => void
+  popover: (el: HTMLElement, node: DNode, content: ReactNode, opts?: { width?: number; align?: 'left' | 'right'; owner?: string }) => void
+  /** The layer whose popover is open (e.g. an expanded row). */
+  popOwner: () => string | undefined
   close: () => void
   focus: (textId: string) => void
   findText: (match: string | RegExp) => DNode | undefined
@@ -49,7 +51,23 @@ export interface Behavior {
 
 const solidFill = (c: string): DNode['f'] => [{ t: 'S', a: 1, c }]
 
-interface Pop { x: number; y: number; s: number; width: number; items?: PopItem[]; content?: ReactNode }
+interface Pop { x: number; y: number; s: number; width: number; items?: PopItem[]; content?: ReactNode; owner?: string }
+interface Fly { x: number; y: number; s: number; group: string; items: { slug: string; title: string }[] }
+
+/** Big rounded panels with a fill (the cards on every screen) get a hover lift. */
+function findCards(root: DNode, ann: Annotation): Set<string> {
+  const out = new Set<string>()
+  const visit = (n: DNode, inCard: boolean) => {
+    if (n.hid || n.n === 'Menu Container' || n.n === 'Top Bar') return
+    const rd = Array.isArray(n.rd) ? Math.max(...n.rd) : n.rd ?? 0
+    const card = !inCard && n.t === 'FRAME' && rd >= 12 && !!n.f?.some((f) => f.t === 'S' && f.a > 0)
+      && n.w >= 200 && n.w <= 1000 && n.h >= 96 && n.h <= 760 && !ann.roles.get(n.i)
+    if (card) out.add(n.i)
+    for (const c of n.k ?? []) visit(c, inCard || card)
+  }
+  visit(root, false)
+  return out
+}
 
 export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
   data: ScreenData; kind: 'app' | 'fit'; behavior?: Behavior; title?: string; scrollKey?: string
@@ -61,6 +79,9 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
   const [tabs, setTabs] = useState<Record<string, number>>({})
   const [pop, setPop] = useState<Pop | null>(null)
   const [sheet, setSheet] = useState<ReactNode | null>(null)
+  const [fly, setFly] = useState<Fly | null>(null)
+  const flyTimer = useRef<number>()
+  const cards = useMemo(() => findCards(data.tree, ann), [data, ann])
   const [toastMsg, setToastMsg] = useState<{ msg: string; key: number } | null>(null)
   const toastTimer = useRef<number>()
   const inputs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({})
@@ -92,7 +113,8 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
     },
     nav: (p) => navigate(p),
     menu: (el, node, items, opts) => setPop(place(el, node, opts, { items })),
-    popover: (el, node, content, opts) => setPop(place(el, node, opts, { content })),
+    popover: (el, node, content, opts) => setPop({ ...place(el, node, opts, { content }), owner: opts?.owner }),
+    popOwner: () => pop?.owner,
     close: () => setPop(null),
     focus: (id) => inputs.current[id]?.focus(),
     sheet: (c) => setSheet(c),
@@ -122,7 +144,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
   const hook: Hook = (n) => {
     if (flags[`rm:${n.i}`]) return { patch: { hid: 1 } }
     const r = role(n.i)
-    const base = r ? generic(n, r) : undefined
+    const base = r ? generic(n, r) : cards.has(n.i) ? { className: 'd-card' } : undefined
     const extra = behavior?.patch?.(n, uiRef.current)
     if (!extra) return base
     if (!base) return extra
@@ -134,8 +156,21 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
       onClick: (e: React.MouseEvent<HTMLElement>) => { e.stopPropagation(); act({ role: r, node: n, label, el: e.currentTarget }) },
     })
     switch (r.kind) {
-      case 'nav':
-        return { className: 'd-nav', props: { ...click(r.label), title: r.label, 'aria-label': r.label, role: 'link', tabIndex: 0 } }
+      case 'nav': {
+        const subs = r.sub ? [] : SCREENS.filter((x) => x.group === r.label && x.sub)
+        const here = SCREENS.find((x) => window.location.pathname === appPath(x.slug))
+        // Hovering a section shows its pages, unless the section is already open in the sidebar.
+        const flyout = subs.length > 0 && (sidebar.collapsed || here?.group !== r.label)
+        const hover = flyout ? {
+          onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
+            const el = e.currentTarget
+            window.clearTimeout(flyTimer.current)
+            flyTimer.current = window.setTimeout(() => setFly(placeFly(el, r.label, subs)), 60)
+          },
+          onMouseLeave: () => { window.clearTimeout(flyTimer.current); flyTimer.current = window.setTimeout(() => setFly(null), 180) },
+        } : {}
+        return { className: 'd-nav', props: { ...click(r.label), ...hover, title: flyout ? undefined : r.label, 'aria-label': r.label, 'aria-haspopup': flyout ? 'menu' : undefined, role: 'link', tabIndex: 0 } }
+      }
       case 'button':
         return { className: r.dark ? 'd-btn d-dark' : 'd-btn', props: { ...click(r.label), role: 'button', tabIndex: 0 } }
       case 'link':
@@ -261,10 +296,38 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
         </>,
         document.body,
       )}
+      {fly && createPortal(
+        <div className="d-fly" role="menu" aria-label={fly.group} style={{ left: fly.x, top: fly.y, transform: `scale(${fly.s})` }}
+          onMouseEnter={() => window.clearTimeout(flyTimer.current)}
+          onMouseLeave={() => { flyTimer.current = window.setTimeout(() => setFly(null), 180) }}>
+          <div className="d-fly-head">{fly.group}</div>
+          {fly.items.map((it) => {
+            const on = window.location.pathname === appPath(it.slug)
+            return (
+              <button key={it.slug} role="menuitem" className={`d-pop-item${on ? ' sel' : ''}`} onClick={() => { setFly(null); navigate(appPath(it.slug)) }}>
+                <span>{it.title}</span>
+                {on && <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.2l3 3L12.5 5" fill="none" stroke="#1e4634" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+              </button>
+            )
+          })}
+        </div>,
+        document.body,
+      )}
       {sheet}
       {toastMsg && createPortal(<div key={toastMsg.key} className="d-toast" role="status">{toastMsg.msg}</div>, document.body)}
     </>
   )
+}
+
+function placeFly(el: HTMLElement, group: string, subs: { slug: string; title: string }[]): Fly {
+  const rect = el.getBoundingClientRect()
+  const stage = el.closest('.stage') as HTMLElement | null
+  const s = stage ? stage.getBoundingClientRect().width / stage.offsetWidth || 1 : 1
+  const menu = (el.closest('.stage-menu') as HTMLElement | null)?.getBoundingClientRect()
+  const x = (menu?.right ?? rect.right) + 6 * s
+  const h = (subs.length * 38 + 48) * s
+  const y = Math.max(8, Math.min(rect.top - 6 * s, window.innerHeight - h - 8))
+  return { x, y, s, group, items: subs.map((x) => ({ slug: x.slug, title: x.title })) }
 }
 
 function place(el: HTMLElement, node: DNode, opts: { width?: number; align?: 'left' | 'right' } | undefined, body: Pick<Pop, 'items' | 'content'>): Pop {
@@ -273,7 +336,7 @@ function place(el: HTMLElement, node: DNode, opts: { width?: number; align?: 'le
   const stage = el.closest('.stage') as HTMLElement | null
   const s = stage ? stage.getBoundingClientRect().width / stage.offsetWidth || 1 : rect.width / node.w || 1
   const ownW = rect.width / s
-  const width = Math.min(opts?.width === node.w ? ownW : opts?.width ?? Math.max(ownW, 200), 560)
+  const width = opts?.width === node.w ? Math.min(ownW, 1200) : Math.min(opts?.width ?? Math.max(ownW, 200), 560)
   let x = opts?.align === 'right' ? rect.right - width * s : rect.left
   x = Math.max(8, Math.min(x, window.innerWidth - width * s - 8))
   const estH = (body.items ? body.items.length * 38 + 12 : 320) * s

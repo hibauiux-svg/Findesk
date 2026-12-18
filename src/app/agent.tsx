@@ -124,11 +124,11 @@ export function listen(ui: UI, inputId: string, onDone: (text: string) => void) 
 }
 interface SpeechRec { lang: string; interimResults: boolean; start(): void; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> & Iterable<ArrayLike<{ transcript: string }>> }) => void; onerror: () => void; onend: () => void }
 
-function CardChat({ msgs, typing, ui, onClear }: { msgs: Msg[]; typing: boolean; ui: UI; onClear: () => void }) {
+function CardChat({ msgs, typing, ui, onClear, w, h }: { msgs: Msg[]; typing: boolean; ui: UI; onClear: () => void; w: number; h: number }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => { ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: 'smooth' }) }, [msgs.length, typing])
   return (
-    <div className="agent-card" style={{ position: 'absolute', left: 20, top: 70, width: 276, height: 590 }}>
+    <div className="agent-card" style={{ position: 'absolute', left: 20, top: 70, width: w - 40, height: h - 146 }}>
       <div ref={ref} className="agent-chat dark">
         {msgs.map((m, i) => (
           <div key={i} className={`agent-msg ${m.from}`}>
@@ -157,7 +157,7 @@ export function dashAgentBehavior(msgs: Msg[], typing: boolean, ask: (q: string)
   return {
     patch(n, ui) {
       if (msgs.length && CARD_HIDE.has(n.i)) return { patch: { hid: 1 } }
-      if (n.i === CARD && msgs.length) return { extra: <CardChat msgs={msgs} typing={typing} ui={ui} onClear={reset} /> }
+      if (n.i === CARD && msgs.length) return { extra: <CardChat msgs={msgs} typing={typing} ui={ui} onClear={reset} w={n.w} h={n.h} /> }
       if (n.i === '1123:8842') return { className: 'd-btn', props: { role: 'button', 'aria-label': 'Send', onClick: (e: React.MouseEvent) => { e.stopPropagation(); send(ui) } } }
       if (n.i === '1123:8839') return { className: 'd-icon', props: { role: 'button', 'aria-label': 'Speak', onClick: (e: React.MouseEvent) => { e.stopPropagation(); listen(ui, CARD_INPUT, (t) => { ask(t); ui.setValue(CARD_INPUT, '') }) } } }
       if (n.i === '1123:8834') return { className: 'd-icon', props: { role: 'button', 'aria-label': 'New chat', onClick: (e: React.MouseEvent) => { e.stopPropagation(); reset(); ui.focus(CARD_INPUT) } } }

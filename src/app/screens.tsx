@@ -7,6 +7,7 @@ import type { Override } from '../design/render'
 import type { DNode } from '../design/types'
 import { useStore } from '../store'
 import { agentBehavior, answerFor, dashAgentBehavior, type Msg } from './agent'
+import { dashboardBehavior } from './dashboard'
 import './app.css'
 
 /** Replace a text layer's content, keeping its style (multi-style texts take one string per style run). */
@@ -71,6 +72,7 @@ export function AppPage() {
     personalBehavior(state.user?.name),
     slug === 'agent' ? agentBehavior(msgs, typing, ask, () => setMsgs([])) : undefined,
     slug === 'overview' ? dashAgentBehavior(msgs, typing, ask, () => setMsgs([])) : undefined,
+    slug === 'overview' ? dashboardBehavior() : undefined,
   ), [state.user?.name, slug, msgs, typing, ask])
 
   if (!known) return <Navigate to="/app/overview" replace />

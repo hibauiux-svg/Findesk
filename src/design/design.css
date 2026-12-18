@@ -108,3 +108,22 @@ textarea.d-input { overflow: auto; }
 .s-chips button { border: 1px solid #dcd3c1; background: #fffdf8; border-radius: 999px; padding: 6px 12px; font: 500 13px Inter, sans-serif; color: #1d2b24; cursor: pointer; }
 .s-chips button.on, .s-chips button:hover { background: #e9f3ec; border-color: #bcd9c5; color: #1e4634; }
 @media (max-width: 560px) { .s-dl > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Cards lift a little under the pointer */
+.d-card { transition: transform .18s ease, filter .18s ease; }
+.d-card:hover { transform: translateY(-2px); filter: drop-shadow(0 10px 16px rgba(30, 70, 52, 0.09)); }
+@media (prefers-reduced-motion: reduce) { .d-card, .d-card:hover { transform: none; transition: none; } }
+
+/* Expanded row (details shown under it) */
+.d-row.d-row-on::after { background: rgba(30, 70, 52, 0.05); }
+.d-row-arrow { transition: transform .18s ease; transform-origin: 50% 50%; }
+.d-row-on .d-row-arrow { transform: rotate(90deg); }
+
+/* Sidebar section flyout */
+.d-fly {
+  position: fixed; z-index: 60; width: 232px; transform-origin: 0 0; padding: 6px; background: #fffdf8; border: 1px solid #e8e0cf;
+  border-radius: 14px; box-shadow: 0 14px 34px -12px rgba(30, 70, 52, .25); font-family: Inter, system-ui, sans-serif; animation: d-fly-in .14s ease-out;
+}
+.d-fly::before { content: ''; position: absolute; left: -10px; top: 0; bottom: 0; width: 10px; } /* keeps hover while crossing the gap */
+.d-fly-head { padding: 8px 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6a7b72; }
+@keyframes d-fly-in { from { opacity: 0; margin-left: -4px; } to { opacity: 1; margin-left: 0; } }
