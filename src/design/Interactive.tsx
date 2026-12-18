@@ -280,6 +280,7 @@ function LiveInput({ n, r, box, ui, vals, setVals, reg, onEnter, onInput, passwo
   reg: (el: HTMLInputElement | HTMLTextAreaElement | null) => void
   onEnter: (v: string) => void; onInput: (v: string, el: HTMLInputElement | HTMLTextAreaElement) => void; password: boolean
 }) {
+  const [armed, setArmed] = useState(false)
   const ts = textStyleOf(n)
   const value = n.i in vals ? vals[n.i] : r.placeholder ? '' : n.tx!.c
   const style: CSSProperties = {
@@ -299,7 +300,20 @@ function LiveInput({ n, r, box, ui, vals, setVals, reg, onEnter, onInput, passwo
     return <textarea ref={reg} {...common} style={{ ...style, height: frame.h - n.y * 2 + 4, resize: 'none', whiteSpace: 'pre-wrap' }} onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) onEnter(value) }} />
   }
   const type = r.password ? (password ? 'password' : 'text') : /email/i.test(n.tx!.c + n.n) ? 'email' : 'text'
-  return <input ref={reg} {...common} type={type} autoComplete={r.password ? 'current-password' : /email/i.test(n.tx!.c) ? 'email' : /full name/i.test(n.tx!.c) ? 'name' : 'off'} style={style} onKeyDown={(e) => { if (e.key === 'Enter') onEnter(value) }} />
+  // Login fields open empty, exactly as designed: the browser may not pre-fill saved logins when the page loads.
+  // Until the person clicks into a field it is read-only (browsers skip those when auto-filling); after that,
+  // their saved details are still offered as suggestions. A new account's password asks for a new password.
+  const newPw = r.password && /^Use 8\+/.test(n.tx!.c)
+  const guard = r.password || /^(full name|email address|your name|work email)/i.test(n.tx!.c)
+  const auto = r.password ? (newPw ? 'new-password' : 'current-password') : /email/i.test(n.tx!.c) ? 'email' : /full name/i.test(n.tx!.c) ? 'name' : 'off'
+  return (
+    <input
+      ref={(el) => { reg(el); if (el && guard && !armed && el.value !== value) el.value = value }}
+      {...common} type={type} autoComplete={auto} readOnly={guard && !armed}
+      onFocus={() => setArmed(true)} onPointerDown={() => setArmed(true)}
+      style={style} onKeyDown={(e) => { if (e.key === 'Enter') onEnter(value) }}
+    />
+  )
 }
 
 /* ---- Defaults for buttons and links that no screen handles itself ---- */
