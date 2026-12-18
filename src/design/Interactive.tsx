@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { annotate, reskin, type Annotation, type Role } from './annotate'
 import { textStyleOf, type Hook, type Override } from './render'
-import { AppScreen, FitScreen, sidebar } from './ScreenView'
+import { AppScreen, FitScreen, menuHover, sidebar } from './ScreenView'
 import { optionsFor } from './options'
 import { DetailSheet, FormSheet, NoteSheet, formFor, rowPairs } from './sheets'
 import { SCREENS, appPath, routeForLabel, searchScreens, slugForNav } from './routes'
@@ -80,6 +80,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
   const [pop, setPop] = useState<Pop | null>(null)
   const [sheet, setSheet] = useState<ReactNode | null>(null)
   const [fly, setFly] = useState<Fly | null>(null)
+  useEffect(() => { menuHover.set(null) }, [data])
   const flyTimer = useRef<number>()
   const cards = useMemo(() => findCards(data.tree, ann), [data, ann])
   const [toastMsg, setToastMsg] = useState<{ msg: string; key: number } | null>(null)
@@ -143,7 +144,8 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
 
   const hook: Hook = (n) => {
     if (flags[`rm:${n.i}`]) return { patch: { hid: 1 } }
-    const r = role(n.i)
+    // Pages of a section opened by pointing come from another screen's layers: they work like the sidebar's own.
+    const r = role(n.i) ?? (n.n.startsWith('Sub · ') ? { kind: 'nav' as const, label: textsIn(n), sub: true } : undefined)
     const base = r ? generic(n, r) : cards.has(n.i) ? { className: 'd-card' } : undefined
     const extra = behavior?.patch?.(n, uiRef.current)
     if (!extra) return base
@@ -159,9 +161,13 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
       case 'nav': {
         const subs = r.sub ? [] : SCREENS.filter((x) => x.group === r.label && x.sub)
         const here = SCREENS.find((x) => window.location.pathname === appPath(x.slug))
-        // Hovering a section shows its pages, unless the section is already open in the sidebar.
-        const flyout = subs.length > 0 && (sidebar.collapsed || here?.group !== r.label)
-        const hover = flyout ? {
+        // Pointing at a section opens its pages under it (in the icon rail, beside it), unless it is already open.
+        const flyout = subs.length > 0 && sidebar.collapsed
+        const inline = subs.length > 0 && !sidebar.collapsed && here?.group !== r.label
+        const hover = inline ? {
+          onMouseEnter: () => { window.clearTimeout(flyTimer.current); flyTimer.current = window.setTimeout(() => menuHover.set(r.label), 140) },
+          onMouseLeave: () => window.clearTimeout(flyTimer.current),
+        } : flyout ? {
           onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
             const el = e.currentTarget
             window.clearTimeout(flyTimer.current)

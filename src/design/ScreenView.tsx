@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } fr
 import { DNodeView, RenderProvider, rgba, type Hook } from './render'
 import type { DNode, ScreenData } from './types'
 import { grow, shiftX, spread } from './reflow'
+import { SCREENS } from './routes'
 import './design.css'
 
 /* Loads one exported screen (lazily) and shows it scaled to the window.
@@ -70,6 +71,57 @@ export const sidebar = {
 }
 export const useSidebarCollapsed = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => collapsed)
 
+/* ---- Pointing at a sidebar section opens its pages under it, as the design shows an open section ---- */
+let hovered: string | null = null
+const hoverListeners = new Set<() => void>()
+export const menuHover = {
+  get group() { return hovered },
+  set(g: string | null) { if (g !== hovered) { hovered = g; hoverListeners.forEach((l) => l()) } },
+}
+const useMenuHover = () => useSyncExternalStore((l) => { hoverListeners.add(l); return () => hoverListeners.delete(l) }, () => hovered)
+const sectionSlug = (group: string) => SCREENS.find((x) => x.group === group && x.sub)?.slug ?? ''
+let preloaded = false
+const preloadSections = () => {
+  if (preloaded) return
+  preloaded = true
+  new Set(SCREENS.map((x) => x.group)).forEach((g) => { const slug = sectionSlug(g); if (slug) preloadScreen(slug) })
+}
+
+/** The sidebar with `group` opened, using that section's open sub-menu from the screen where it is open
+    (its selected page shown as a normal one, since that page isn't the one on screen). */
+function openSection(menu: DNode, group: string, from: DNode): DNode {
+  const items = menu.k?.find((c) => c.n === 'Menu Items')
+  const tItems = from.k?.find((c) => c.n === 'Menu Items')
+  if (!items?.k || !tItems?.k) return menu
+  const isItem = (c: DNode) => /Item$/.test(c.n) && c.k?.some((t) => t.tx && !t.hid && t.tx.c.trim() === group)
+  const item = items.k.find(isItem)
+  const tSorted = [...tItems.k].sort((a, b) => a.y - b.y)
+  const tItem = tSorted.find(isItem)
+  const sub = tItem && tSorted.find((c) => c.n === 'Submenu' && c.y > tItem.y && c.y - (tItem.y + tItem.h) < 8)
+  if (!item || !tItem || !sub) return menu
+  const already = items.k.some((c) => c.n === 'Submenu' && !c.hid && c.y > item.y && c.y - (item.y + item.h) < 8)
+  if (already) return menu
+  // the selected page takes the look of an unselected page at the same indent (not the section's heading)
+  const filled = (c: DNode) => !!c.f?.some((f) => f.t === 'S' && f.a > 0)
+  const textOf = (c?: DNode) => c?.k?.find((t) => t.tx)
+  const selX = textOf(sub.k?.find(filled))?.x
+  const plainText = textOf(sub.k?.find((c) => !filled(c) && textOf(c)?.x === selX)) ?? textOf(sub.k?.filter((c) => !filled(c)).pop())
+  const subs = sub.k?.map((c) => {
+    if (!filled(c) || !plainText) return c
+    return { ...c, f: undefined, k: c.k?.map((t) => (t.tx ? { ...t, y: plainText.y, h: plainText.h, tx: { ...t.tx, seg: t.tx.seg.map((g) => ({ ...(plainText.tx!.seg[0] ?? g), s: g.s, e: g.e })) } } : t)) }
+  })
+  const D = sub.h + 4
+  const arrows = tItem.k?.filter((c) => /keyboard_arrow/.test(c.n) && !c.hid) ?? []
+  const k = items.k.flatMap((c) => {
+    if (c === item) return [
+      { ...c, k: [...(c.k ?? []).filter((x) => !/keyboard_arrow/.test(x.n)), ...arrows] },
+      { ...sub, k: subs, y: c.y + c.h + 4, n: 'Submenu' },
+    ]
+    return [c.y > item.y ? { ...c, y: c.y + D } : c]
+  })
+  return { ...menu, k: menu.k?.map((c) => (c === items ? { ...items, h: items.h + D, k } : c)) }
+}
+
 const DARK = '#1e4634'
 const isDark = (n: DNode) => n.f?.some((f) => f.t === 'S' && f.c?.toLowerCase() === DARK)
 /** The sidebar as a narrow rail of icons: labels, arrows, badges and sub-items are hidden. */
@@ -113,6 +165,9 @@ export function AppScreen({ data, hook, overlay, scrollKey }: { data: ScreenData
   const W = Math.max(1440, vp.w / s)
   const stageH = vp.h / s
   const rail = useSidebarCollapsed()
+  const hover = useMenuHover()
+  const tpl = useScreen(hover && !rail ? sectionSlug(hover) : '')
+  const tplMenu = tpl?.tree.k?.find((c) => c.n === 'Menu Container')
   const menu = root.k?.find((c) => c.n === 'Menu Container')
   const top = root.k?.find((c) => c.n === 'Top Bar')
   const mw = menu?.w ?? 0
@@ -124,9 +179,13 @@ export function AppScreen({ data, hook, overlay, scrollKey }: { data: ScreenData
     return spread(kids.map((c) => shiftX(c, -mw)), 1440 - mw, dw).map((c) => shiftX(c, mw - freed))
   }, [root, menu, top, dw, mw, freed])
   const topFit = useMemo(() => (top ? shiftX(grow(top, dw), -freed) : null), [top, dw, freed])
-  const menuFit = useMemo(() => (menu ? fitMenu(rail ? railMenu(menu) : menu, Math.max(stageH, 640)) : null), [menu, stageH, rail])
+  const menuFit = useMemo(() => {
+    if (!menu) return null
+    const m = rail ? railMenu(menu) : hover && tplMenu ? openSection(menu, hover, tplMenu) : menu
+    return fitMenu(m, Math.max(stageH, 640))
+  }, [menu, stageH, rail, hover, tplMenu])
   return (
-    <RenderProvider value={{ svgs: data.svgs, hook }}>
+    <RenderProvider value={{ svgs: hover && tpl ? { ...tpl.svgs, ...data.svgs } : data.svgs, hook }}>
       <div className="stage-outer" style={{ background: rootBg(root) }}>
         <div className="stage" style={{ width: W, height: stageH, transform: `scale(${s})`, background: rootBg(root) }}>
           <div className="stage-scroll" key={scrollKey}>
@@ -135,7 +194,7 @@ export function AppScreen({ data, hook, overlay, scrollKey }: { data: ScreenData
             </div>
           </div>
           {menuFit && (
-            <div className="stage-menu" style={{ width: menuFit.w, height: stageH }}>
+            <div className="stage-menu" style={{ width: menuFit.w, height: stageH }} onMouseEnter={preloadSections} onMouseLeave={() => menuHover.set(null)}>
               <div style={{ position: 'relative', width: menuFit.w, height: menuFit.h }}><DNodeView node={menuFit} /></div>
             </div>
           )}
