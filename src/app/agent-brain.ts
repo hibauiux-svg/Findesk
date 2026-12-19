@@ -1,4 +1,5 @@
 import { curatedAnswer, type Msg } from './agent'
+import { amount, cell, readTable, type Att } from './attach'
 import { toneOf, type Viz } from './agent-viz'
 
 /* How the FinDesk Agent answers anything: it looks the question up in everything the app shows (every table
@@ -348,4 +349,102 @@ export async function agentReply(q: string): Promise<Msg> {
     if (!c || m.viz?.some((v) => v.kind === 'bars' || v.kind === 'split')) return m
   }
   return c ?? answerFromBooks(q)
+}
+
+/* ---- Attachments: files sent with a question ---- */
+
+const DOC_SCREENS = ['documents-bills-and-invoices', 'documents-other-documents']
+const fileName = (r: Rec) => { const p = Object.fromEntries(r.p ?? []); return (p.Document ?? p.Name ?? r.t).replace(/^(PDF|XLS|DOC|IMG|JPG|PNG) · /, '') }
+
+/** Documents already in FinDesk, for “From FinDesk documents”. */
+export async function appDocs(): Promise<{ name: string; sub: string; slug: string }[]> {
+  const idx = await load()
+  return idx.recs.filter((r) => DOC_SCREENS.includes(r.s) && r.p?.length).map((r) => {
+    const p = Object.fromEntries(r.p!)
+    return { name: fileName(r), sub: [(p.Party ?? p.Folder ?? '').split(' · ')[0], p.Amount ?? p.Date].filter(Boolean).join(' · '), slug: r.s }
+  })
+}
+
+async function readSheet(a: Att, idx: Index): Promise<Msg> {
+  const t = a.text ? readTable(a.text) : undefined
+  if (!t) return { from: 'agent', text: `I couldn’t find rows of figures in ${a.name}. Check that it has a header row and amounts in their own column.` }
+  const col = (re: RegExp) => t.numeric.find((i) => re.test(t.head[i]))
+  // credit and debit columns are half empty in a statement, so find them by name
+  const side = (re: RegExp) => t.head.findIndex((h, i) => re.test(h) && !/balance/i.test(h) && t.rows.some((r) => amount(cell(t, r, i)) !== undefined))
+  const crI = side(/credit|deposit|money in|\bcr\b|inflow/i), drI = side(/debit|withdraw|money out|\bdr\b|outflow/i)
+  const cr = crI >= 0 && drI >= 0 ? crI : undefined, dr = crI >= 0 && drI >= 0 ? drI : undefined
+  const amt = col(/amount|value|total|net|sum/i) ?? t.numeric.find((i) => i !== cr && i !== dr && !/balance/i.test(t.head[i])) ?? t.numeric[0]
+  const valueOf = (r: string[]) => cr !== undefined && dr !== undefined ? (amount(cell(t, r, cr)) ?? 0) - Math.abs(amount(cell(t, r, dr)) ?? 0) : amt !== undefined ? amount(cell(t, r, amt)) ?? 0 : 0
+  const vals = t.rows.map((r) => ({ r, v: valueOf(r) }))
+  const inSum = vals.filter((x) => x.v > 0).reduce((s, x) => s + x.v, 0)
+  const outSum = vals.filter((x) => x.v < 0).reduce((s, x) => s - x.v, 0)
+  const known = nameList(idx)
+  const found = new Map<string, string>()
+  for (const { r } of vals) { const l = norm(cell(t, r, t.label)); for (const [k, n] of known) if (k.length >= 4 && l.includes(k)) found.set(k, n) }
+  const statement = a.purpose === 'statement' || (cr !== undefined && dr !== undefined)
+  const top = [...vals].sort((x, y) => Math.abs(y.v) - Math.abs(x.v)).slice(0, 6)
+  const labelFor = (r: string[]) => (cell(t, r, t.label) || cell(t, r, t.date) || 'Row').slice(0, 40)
+  const askOf = (r: string[]) => { const l = norm(cell(t, r, t.label)); const hit = [...found].find(([k]) => l.includes(k)); return hit ? `Tell me about ${hit[1]}` : undefined }
+  const viz: Viz[] = [
+    { kind: 'kpis', items: [
+      { label: statement ? 'Transactions' : 'Rows', value: String(t.rows.length) },
+      ...(outSum ? [{ label: 'Money in', value: short(inSum), tone: 'good' as const }, { label: 'Money out', value: short(outSum), tone: 'bad' as const }] : [{ label: 'Total', value: short(inSum) }]),
+      ...(found.size ? [{ label: 'Names in your books', value: String(found.size), tone: 'info' as const }] : []),
+    ] },
+    { kind: 'bars', title: statement ? 'Biggest transactions' : `Biggest by ${t.head[amt ?? 0] || 'amount'}`, items: top.map(({ r, v }) => ({ label: labelFor(r), value: Math.abs(v), display: (v < 0 ? '−' : '') + rupees(Math.abs(v)), sub: cell(t, r, t.date) || undefined, tone: v < 0 ? 'bad' as const : 'good' as const, ask: askOf(r) })) },
+  ]
+  const names = [...found.values()]
+  return {
+    from: 'agent',
+    text: `I read ${t.rows.length} ${statement ? 'transactions' : 'rows'} from ${a.name}.` + (names.length ? ` ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and others' : ''} also appear in your books — tap a bar to see them.` : ' None of the names match a customer or vendor in your books yet.') + '\nThe file stays in your browser; nothing was uploaded.',
+    viz,
+    link: statement ? { label: 'Open Reconciliation', slug: 'banking-reconciliation' } : { label: 'Open Import Data', slug: 'documents-import-data' },
+    chips: [...names.slice(0, 2).map((n) => `Tell me about ${n}`), statement ? 'Reconciliation status' : 'Bank balance'].slice(0, 3),
+  }
+}
+
+async function readOne(a: Att, q: string, idx: Index): Promise<Msg> {
+  if (a.purpose === 'app') {
+    const r = idx.recs.find((x) => DOC_SCREENS.includes(x.s) && fileName(x) === a.name)
+    const p = Object.fromEntries(r?.p ?? [])
+    const id = a.name.split(' · ')[0]
+    if (r?.s === 'documents-bills-and-invoices') {
+      const m = await answerFromBooks(q && !/^(read|check|look at) (this|it)/i.test(q) ? `${q} ${id}` : `Tell me about ${id}`)
+      return { ...m, text: `${a.name} — ${(p.Party ?? '').split(' · ')[0]}, ${p.Amount ?? ''}, ${p.Status ?? ''}.\n${m.text}` }
+    }
+    return {
+      from: 'agent', text: `${a.name} is in ${p.Folder ?? 'Other documents'}, added by ${p['Added by'] ?? 'your team'} on ${p.Date ?? '—'}.`,
+      viz: [{ kind: 'rows', items: [{ title: a.name, sub: [p.Folder, p['Added by'], p.Date].filter(Boolean).join(' · '), status: p.Expiry, tone: toneOf(p.Expiry ?? ''), slug: 'documents-other-documents' }] }],
+      link: { label: 'Open Other Documents', slug: 'documents-other-documents' },
+    }
+  }
+  if (a.kind === 'sheet') return readSheet(a, idx)
+  if (a.kind === 'image') return {
+    from: 'agent',
+    text: `I’ve got the ${a.purpose === 'bill' ? 'photo of the bill' : 'picture'} (${a.name}). I can’t read the words in photos yet, so tell me the vendor or the bill number and I’ll find it in your books.`,
+    link: { label: 'Add it in Bills & Invoices', slug: 'documents-bills-and-invoices' },
+    chips: ['Biggest bill this month', 'What is waiting for approval?'],
+  }
+  const what = a.kind === 'excel' ? 'Excel files' : a.kind === 'pdf' ? 'PDFs' : a.kind === 'doc' ? 'Word files' : 'this kind of file'
+  return {
+    from: 'agent',
+    text: `I can’t open ${what} in the chat yet. Save the sheet as CSV and attach it again, or bring it in with Import Data, which reads Tally, Zoho, Excel and bank statements and checks every row.`,
+    link: { label: 'Open Import Data', slug: 'documents-import-data' },
+    chips: a.purpose === 'statement' ? ['Reconciliation status', 'Bank balance'] : ['What is waiting for approval?'],
+  }
+}
+
+/** The reply to a question sent with files: one answer per file, then the question itself when it needs its own. */
+export async function fileReply(q: string, files: Att[]): Promise<Msg> {
+  const idx = await load()
+  const parts = await Promise.all(files.map((a) => readOne(a, q, idx)))
+  const unread = files.every((a) => a.kind === 'image' || (a.purpose !== 'app' && a.kind !== 'sheet'))
+  if (q.trim() && unread) parts.push(await agentReply(q))
+  return {
+    from: 'agent',
+    text: parts.map((m) => m.text).join('\n'),
+    viz: parts.flatMap((m) => m.viz ?? []).slice(0, 6),
+    link: parts.find((m) => m.link)?.link,
+    chips: parts[parts.length - 1].chips ?? parts.find((m) => m.chips)?.chips,
+  }
 }

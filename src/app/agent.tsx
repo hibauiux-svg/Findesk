@@ -4,11 +4,13 @@ import { appPath } from '../design/routes'
 import type { DNode } from '../design/types'
 import { Chips, Visual, type Viz } from './agent-viz'
 import { LISTENING, toggleListening } from './voice'
+import { AttCards, attachMenu, PendingChips, type Att } from './attach'
+import { appDocs } from './agent-brain'
 
 /* FinDesk Agent: a working chat on the Agent screen. Answers come from the sample books shown
    across the app, so the figures match what the other screens show. */
 
-export interface Msg { from: 'you' | 'agent'; text: string; link?: { label: string; slug: string }; viz?: Viz[]; chips?: string[] }
+export interface Msg { from: 'you' | 'agent'; text: string; files?: Att[]; link?: { label: string; slug: string }; viz?: Viz[]; chips?: string[] }
 
 const ANSWERS: { re: RegExp; text: string; link?: Msg['link']; viz?: Viz[]; chips?: string[] }[] = [
   { re: /payments? (up|higher|increase)|why .*payments/i, text: 'Payments are ₹8,45,000 this month, up 12.5% on November. Most of the rise is two things:\n\n• ₹1,80,000 to Kerala Fabrics and Tiruppur Knits for winter stock, paid early to get the 2% discount.\n• ₹65,000 office rent for December and January, paid together.\n\nWithout the early stock payments you would be up about 4%.', link: { label: 'Open Payments', slug: 'accounting-payments' }, viz: [
@@ -131,7 +133,8 @@ function Body({ m, ui, ask, last }: { m: Msg; ui: UI; ask: (q: string) => void; 
   const open = (slug: string) => ui.nav(appPath(slug))
   return (
     <>
-      {m.text.split('\n').map((l, j) => (l ? <p key={j}>{l}</p> : <br key={j} />))}
+      {m.files?.length ? <AttCards files={m.files} /> : null}
+      {m.text && m.text.split('\n').map((l, j) => (l ? <p key={j}>{l}</p> : <br key={j} />))}
       {m.viz?.map((v, j) => <Visual key={j} v={v} ask={ask} open={open} />)}
       {m.link && <button className="agent-link" onClick={() => open(m.link!.slug)}>{m.link.label} →</button>}
       {last && m.chips?.length ? <Chips items={m.chips} ask={ask} /> : null}
@@ -163,6 +166,27 @@ const HIDE_WHEN_CHATTING = new Set(['Welcome', 'Today’s brief', 'Try asking', 
 const textsIn = (n: DNode): string => (n.tx ? n.tx.c : (n.k ?? []).map(textsIn).filter(Boolean).join(' ')).trim()
 
 const AGENT_MIC = '1123:25429'
+const AGENT_PLUS = '1123:25426'
+const AGENT_INPUT_FRAME = '1123:25425'
+
+/** Files waiting to go with the next question, and how to add or drop them. */
+export interface Attach { files: Att[]; add: (a: Att[]) => void; remove: (id: string) => void }
+
+/** The + button in the question box: opens the attach menu. */
+function plusButton(ui: UI, n: DNode, att: Attach, focusId: string) {
+  const open = (el: HTMLElement) => {
+    if (att.files.length >= 5) { ui.toast('Up to 5 files at a time'); return }
+    attachMenu(el, n, ui, (a) => { att.add(a); ui.focus(focusId) }, appDocs)
+  }
+  return {
+    className: 'd-icon',
+    props: {
+      role: 'button', tabIndex: 0, 'aria-label': 'Attach a file', title: 'Attach a file',
+      onClick: (e: React.MouseEvent) => { e.stopPropagation(); open(e.currentTarget as HTMLElement) },
+      onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); open(e.currentTarget as HTMLElement) } },
+    },
+  }
+}
 
 /** The mic: tap to talk, tap again to stop. It pulses while listening. */
 function micButton(ui: UI, inputId: string, ask: (q: string) => void) {
@@ -177,12 +201,14 @@ function micButton(ui: UI, inputId: string, ask: (q: string) => void) {
   }
 }
 
-export function agentBehavior(msgs: Msg[], typing: boolean, ask: (q: string) => void, reset: () => void): Behavior {
+export function agentBehavior(msgs: Msg[], typing: boolean, ask: (q: string) => void, reset: () => void, att: Attach): Behavior {
   let inputId = ''
   return {
     patch(n, ui) {
       if (n.tx?.c.startsWith('Ask about payments')) inputId = n.i
       if (n.i === AGENT_MIC) return micButton(ui, inputId || '1123:25428', ask)
+      if (n.i === AGENT_PLUS) return plusButton(ui, n, att, inputId || '1123:25428')
+      if (n.i === AGENT_INPUT_FRAME) return { patch: { cl: undefined }, extra: <PendingChips files={att.files} remove={att.remove} /> }
       if (msgs.length && HIDE_WHEN_CHATTING.has(n.n)) return { patch: { hid: 1 } }
       if (n.n === 'Agent canvas' && msgs.length) {
         // the chat fills the space down to the question box
@@ -211,14 +237,14 @@ export function agentBehavior(msgs: Msg[], typing: boolean, ask: (q: string) => 
       if (/^new chat/i.test(a.label)) { reset(); ui.toast('New chat started'); return true }
       if (a.role.kind === 'icon' && /^send/i.test(a.role.name) || a.node.n === 'Send') {
         const v = ui.value(inputId)
-        if (v.trim()) { ask(v); ui.setValue(inputId, '') }
+        if (v.trim() || att.files.length) { ask(v); ui.setValue(inputId, '') }
         return true
       }
       if (/^(review|details|31 dec)$/i.test(a.label)) return false
     },
     onEnter(id, v, ui) {
       if (id !== inputId) return
-      if (v.trim()) { ask(v); ui.setValue(id, '') }
+      if (v.trim() || att.files.length) { ask(v); ui.setValue(id, '') }
       return true
     },
   }
@@ -256,10 +282,10 @@ function CardChat({ msgs, typing, ui, onClear, w, h, ask }: { msgs: Msg[]; typin
   )
 }
 
-export function dashAgentBehavior(msgs: Msg[], typing: boolean, ask: (q: string) => void, reset: () => void): Behavior {
+export function dashAgentBehavior(msgs: Msg[], typing: boolean, ask: (q: string) => void, reset: () => void, att: Attach): Behavior {
   const send = (ui: UI) => {
     const v = ui.value(CARD_INPUT)
-    if (!v.trim()) { ui.focus(CARD_INPUT); ui.toast('Type a question first'); return }
+    if (!v.trim() && !att.files.length) { ui.focus(CARD_INPUT); ui.toast('Type a question first'); return }
     ask(v); ui.setValue(CARD_INPUT, '')
   }
   return {
@@ -268,7 +294,8 @@ export function dashAgentBehavior(msgs: Msg[], typing: boolean, ask: (q: string)
       if (n.i === CARD && msgs.length) return { extra: <CardChat msgs={msgs} typing={typing} ui={ui} onClear={reset} w={n.w} h={n.h} ask={ask} /> }
       if (n.i === '1123:8842') return { className: 'd-btn', props: { role: 'button', 'aria-label': 'Send', onClick: (e: React.MouseEvent) => { e.stopPropagation(); send(ui) } } }
       if (n.i === '1123:8839') return micButton(ui, CARD_INPUT, ask)
-      if (n.i === '1123:8834') return { className: 'd-icon', props: { role: 'button', 'aria-label': 'New chat', onClick: (e: React.MouseEvent) => { e.stopPropagation(); reset(); ui.focus(CARD_INPUT) } } }
+      if (n.i === '1123:8834') return plusButton(ui, n, att, CARD_INPUT)
+      if (n.i === '1123:8832') return { patch: { cl: undefined }, extra: <PendingChips files={att.files} remove={att.remove} dark /> }
       return undefined
     },
     onAction(a, ui) {
@@ -278,7 +305,7 @@ export function dashAgentBehavior(msgs: Msg[], typing: boolean, ask: (q: string)
     },
     onEnter(id, v, ui) {
       if (id !== CARD_INPUT) return
-      if (v.trim()) { ask(v); ui.setValue(id, '') }
+      if (v.trim() || att.files.length) { ask(v); ui.setValue(id, '') }
       return true
     },
   }

@@ -6,8 +6,9 @@ import { SCREENS } from '../design/routes'
 import type { Override } from '../design/render'
 import type { DNode, ScreenData } from '../design/types'
 import { useStore } from '../store'
-import { agentBehavior, dashAgentBehavior, type Msg } from './agent'
-import { agentReply } from './agent-brain'
+import { agentBehavior, dashAgentBehavior, type Attach, type Msg } from './agent'
+import { agentReply, fileReply } from './agent-brain'
+import type { Att } from './attach'
 import { speak, takeVoiceFlag } from './voice'
 import { dashboardBehavior } from './dashboard'
 import './app.css'
@@ -80,16 +81,22 @@ export function AppPage() {
   const [params, setParams] = useSearchParams()
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [typing, setTyping] = useState(false)
+  const [pending, setPending] = useState<Att[]>([])
+  const pendingRef = useRef(pending)
+  pendingRef.current = pending
   const info = SCREENS.find((s) => s.slug === slug)
 
   useEffect(() => { document.title = `${info?.title ?? 'Overview'} · FinDesk` }, [info])
+  useEffect(() => setPending([]), [slug])
 
   const ask = useMemo(() => (q: string) => {
-    if (!q.trim()) return
-    setMsgs((m) => [...m, { from: 'you', text: q.trim() }])
+    const files = pendingRef.current
+    if (!q.trim() && !files.length) return
+    setPending([])
+    setMsgs((m) => [...m, { from: 'you', text: q.trim(), files: files.length ? files : undefined }])
     setTyping(true)
     const wait = new Promise((r) => window.setTimeout(r, 700))
-    agentReply(q)
+    ;(files.length ? fileReply(q.trim(), files) : agentReply(q))
       .catch((): Msg => ({ from: 'agent', text: 'Sorry, I couldn’t read your books just now. Please try again.' }))
       .then(async (m) => { const spoken = takeVoiceFlag(); await wait; setTyping(false); setMsgs((ms) => [...ms, m]); if (spoken) speak(m.text) })
   }, [])
@@ -101,13 +108,19 @@ export function AppPage() {
     if (slug === 'agent' && q && askedFromLink.current !== q) { askedFromLink.current = q; ask(q); setParams({}, { replace: true }) }
   }, [slug, q, ask, setParams])
 
+  const att = useMemo<Attach>(() => ({
+    files: pending,
+    add: (a) => setPending((p) => [...p, ...a].slice(0, 5)),
+    remove: (id) => setPending((p) => p.filter((f) => f.id !== id)),
+  }), [pending])
+
   const behavior = useMemo(() => combine(
     topBarBehavior,
     personalBehavior(state.user?.name),
-    slug === 'agent' ? agentBehavior(msgs, typing, ask, () => setMsgs([])) : undefined,
-    slug === 'overview' ? dashAgentBehavior(msgs, typing, ask, () => setMsgs([])) : undefined,
+    slug === 'agent' ? agentBehavior(msgs, typing, ask, () => setMsgs([]), att) : undefined,
+    slug === 'overview' ? dashAgentBehavior(msgs, typing, ask, () => setMsgs([]), att) : undefined,
     slug === 'overview' ? dashboardBehavior() : undefined,
-  ), [state.user?.name, slug, msgs, typing, ask])
+  ), [state.user?.name, slug, msgs, typing, ask, att])
 
   if (!known) return <Navigate to="/app/overview" replace />
   if (!data) return null
