@@ -284,6 +284,42 @@ ul.dots li{margin-bottom:4px;font-size:15px}
 .wk-nav button{min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px;cursor:pointer}
 .wk-nav button.go{background:var(--green);border-color:var(--green);color:#fffdf8}
 .wk-nav span{font-size:13.5px;color:var(--mute);margin-left:auto}
+/* dashboard deep-dive */
+.db{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:34px;align-items:start;margin-top:34px}
+.db-list{display:grid;gap:8px}
+.db-list button{display:flex;gap:12px;text-align:left;width:100%;border:1px solid rgba(243,241,234,.16);background:rgba(255,255,255,.04);color:inherit;border-radius:14px;padding:12px 14px;cursor:pointer;transition:.2s;font:inherit}
+.db-list button:hover{background:rgba(255,255,255,.08)}
+.db-list button.on{background:#fffdf8;color:var(--ink);border-color:var(--amber)}
+.db-list button>span{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--amber);color:var(--ink);font:700 13px Inter}
+.db-list b{display:block;font-size:15px}
+.db-list small{display:block;font-size:13px;opacity:.75;margin-top:2px}
+.db-card{margin-top:14px;border-radius:16px;background:#fffdf8;color:var(--ink);padding:18px;animation:rise .3s ease}
+.db-card .wk-pb{font-size:14.5px}
+.db-card .chip{margin-right:4px}
+.db-stage{position:sticky;top:84px}
+.db-shot{position:relative;border-radius:16px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);background:#fff}
+.db-shot img{display:block;width:100%;height:auto}
+.db-spot{position:absolute;border-radius:12px;border:2px solid var(--amber);box-shadow:0 0 0 9999px rgba(20,32,26,.55);transition:all .45s cubic-bezier(.3,.7,.2,1);pointer-events:none}
+.db-pin{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:0;background:var(--amber);color:var(--ink);font:700 13px Inter;cursor:pointer;box-shadow:0 0 0 4px rgba(244,169,59,.35),0 6px 14px rgba(0,0,0,.3);z-index:2;transition:transform .2s}
+.db-pin.on{transform:scale(1.15);background:var(--ink);color:#fffdf8}
+.db-cap{font-size:13px;opacity:.7;margin-top:10px}
+/* problem -> screens map */
+.pm{display:grid;gap:12px;margin-top:30px}
+.pm-row{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:18px;align-items:center;border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.05);border:1px solid rgba(243,241,234,.14)}
+.pm-row h4{margin:0 0 4px;font-size:16px}
+.pm-row p{margin:0;font-size:13.5px;opacity:.75}
+.pm-row .who{margin-top:8px}
+.pm-shots{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.pm-shots::-webkit-scrollbar{display:none}
+.pm-shots button{flex:none;width:170px;border:0;padding:0;background:none;color:inherit;cursor:pointer;text-align:left;font:inherit}
+.pm-shots img{display:block;width:100%;aspect-ratio:1440/1024;object-fit:cover;border-radius:10px;border:2px solid transparent;transition:.2s}
+.pm-shots button:hover img{border-color:var(--amber);transform:translateY(-2px)}
+.pm-shots span{display:block;font-size:12.5px;margin-top:6px;opacity:.85}
+.dark .chip{background:rgba(244,169,59,.18);color:var(--amber)}
+.dark .db-card .chip{background:var(--amber2);color:var(--ink)}
+#wksteps{scroll-margin-top:110px}
+@media (max-width:960px){.db{grid-template-columns:1fr}.db-stage{position:static;order:-1}.pm-row{grid-template-columns:1fr}}
+@media (max-width:620px){.db-pin{width:24px;height:24px;margin:-12px 0 0 -12px;font-size:11px}.pm-shots button{width:140px}}
 @media (max-width:960px){.wk{grid-template-columns:1fr}.wk-stage{position:static;order:-1}}
 @media (max-width:620px){.hs{width:26px;height:26px;margin:-13px 0 0 -13px;font-size:12px}.tip{display:none}}
 
@@ -546,9 +582,29 @@ textarea:focus{outline:2px solid var(--amber);border-color:transparent}
 </section>
 
 <!-- ACT 5 -->
-<section class="alt" id="act5">
+<!-- ACT 5 opening: the dashboard -->
+<section class="dark" id="act5">
   <div class="wrap">
     <div class="act rv"><span class="num">Act V</span><span class="k">Designing the desk</span><span class="rule"></span></div>
+    <div class="head rv"><h2>The dashboard: every block answers a problem from the research.</h2>
+      <p class="lead">This is the first screen the manager sees in FinDesk. Nothing on it is there for decoration. Pick a problem to see the part of the dashboard that solves it.</p></div>
+    <div class="db rv">
+      <div>
+        <div class="db-list" id="dblist" role="tablist" aria-label="Problems the dashboard solves"></div>
+        <div class="db-card" id="dbcard" aria-live="polite"></div>
+      </div>
+      <div class="db-stage"><div class="db-shot" id="dbshot"><img src="img/overview.jpg" alt="The FinDesk Overview dashboard: payments, receipts, payables, receivables, team progress, TDS and the FinDesk Agent" data-z><div class="db-spot" id="dbspot"></div></div>
+        <p class="db-cap">The Overview screen from the live app. Names and amounts are sample data.</p></div>
+    </div>
+
+    <h3 class="rv" style="margin:100px 0 8px;max-width:820px">Five problems, and the screens that solve them.</h3>
+    <p class="soft rv" style="max-width:760px">The five themes from the interviews, each with the FinDesk screens designed for it. Tap a screen to open it in the walkthrough below.</p>
+    <div class="pm rv" id="pm"></div>
+  </div>
+</section>
+
+<section class="alt" id="act5b">
+  <div class="wrap">
     <div class="head rv"><h2>From a checklist that records <em>that</em> something was checked, to a queue that shows <em>what’s wrong</em>.</h2>
       <p class="lead">Drag the handle. On the left, the kind of Excel checklist managers described. On the right, the review queue that replaces it.</p></div>
     <div class="ba rv" id="ba" aria-label="Before and after comparison">
@@ -792,6 +848,36 @@ hd.addEventListener('keydown',e=>{const v=+hd.getAttribute('aria-valuenow');if(e
 new IntersectionObserver((es,o)=>{if(es[0].isIntersecting&&!reduce){o.disconnect();let p=50,d=1;const t=setInterval(()=>{p+=d*1.2;if(p>72)d=-1;if(p<50&&d<0){clearInterval(t);p=50}setBA(p)},16)}},{threshold:.6}).observe(ba);
 setBA(50);
 
+/* dashboard deep-dive */
+const D=[
+ {t:'Who has which work?',theme:'No shared view of work status',who:['P1'],r:[18.4,26.6,56.3,43.4],pin:[46,31],
+  bad:'The team lead kept separate Excel sheets just to know who has which work, and status lived in people’s heads.',
+  good:'Team progress comes first: each person, what they’re working on, their step and the due date. “33 of 50 tasks done” answers the month in one line.'},
+ {t:'What is stuck, and why?',theme:'Waiting on others for data',who:['P2','P3','P4'],r:[19.7,56.6,53.6,6.6],pin:[72.5,60],
+  bad:'Work can only start when someone else sends the inputs. Delays stay invisible until they pile up at month-end.',
+  good:'The blocker is written in the row: Meera’s bank reco is “Waiting on statement”, and her due date turns red: “Tomorrow”. The risk shows a day early, not on the deadline.'},
+ {t:'What is due next?',theme:'Deadline pressure and penalties',who:['P1','P3','P4'],r:[18.4,71.6,56.3,26.8],pin:[44,74],
+  bad:'GST, TDS and audit dates are fixed. Late data means rushed work, late fees and interest.',
+  good:'TDS deposits and returns sit on the dashboard with their due date and state: Due in 22 days, Paid, Not filed, Filed. Nothing waits to be remembered.'},
+ {t:'How is the money moving?',theme:'Reports rebuilt by hand',who:['P4'],r:[18.4,9.5,80,15.4],pin:[58.3,11.5],
+  bad:'The monthly MIS report was rebuilt in Excel from last month’s template.',
+  good:'Payments and receipts are compared with last month, and payables and receivables are split into overdue and due soon, straight from the books.'},
+ {t:'Where do I find the answer?',theme:'No shared view of work status',who:['P1'],r:[76.4,26.6,21.9,71.8],pin:[88,60],
+  bad:'To get an answer, the manager had to ask each person directly or open another sheet.',
+  good:'The FinDesk Agent sits on the dashboard. Ask by typing or by voice, “What’s due this week?” or “How is my team doing?”, and it answers from the app’s own data with figures and charts.'}];
+let di=0;
+const dbshot=$('#dbshot'),dbspot=$('#dbspot');
+$('#dblist').innerHTML=D.map((d,i)=>`<button role="tab" data-i="${i}"><span>${i+1}</span><div><b>${d.t}</b><small>${d.theme}</small></div></button>`).join('');
+dbshot.insertAdjacentHTML('beforeend',D.map((d,i)=>`<button class="db-pin" data-i="${i}" style="left:${d.pin[0]}%;top:${d.pin[1]}%" aria-label="${d.t}">${i+1}</button>`).join(''));
+function drawD(){const d=D[di];
+  $$('#dblist button').forEach((b,i)=>{b.classList.toggle('on',i===di);b.setAttribute('aria-selected',i===di)});
+  $$('.db-pin').forEach((b,i)=>b.classList.toggle('on',i===di));
+  Object.assign(dbspot.style,{left:d.r[0]+'%',top:d.r[1]+'%',width:d.r[2]+'%',height:d.r[3]+'%'});
+  $('#dbcard').innerHTML=`<div style="margin-bottom:10px">${d.who.map(x=>`<span class="chip">${x}</span>`).join('')}</div><div class="wk-pb bad"><small>The problem</small>${d.bad}</div><div class="wk-pb good" style="margin:0"><small>On the dashboard</small>${d.good}</div>`;
+  $('#dbcard').style.animation='none';void $('#dbcard').offsetWidth;$('#dbcard').style.animation=''}
+const pickD=e=>{const b=e.target.closest('[data-i]');if(b){di=+b.dataset.i;drawD()}};
+$('#dblist').addEventListener('click',pickD);dbshot.addEventListener('click',e=>{if(e.target.closest('.db-pin')){e.stopPropagation();pickD(e)}},true);
+drawD();
 /* walkthrough: problem -> screen */
 const W=[
  {img:'overview',when:'Morning · day 1',t:'Where does the month stand?',
@@ -851,6 +937,15 @@ wsteps.addEventListener('click',e=>{const b=e.target.closest('button');if(b){wi=
 $('#wkprev').onclick=()=>{if(wi>0){wi--;drawW()}};
 $('#wknext').onclick=()=>{if(wi<W.length-1){wi++;drawW()}else document.getElementById('try').scrollIntoView({behavior:reduce?'auto':'smooth'})};
 W.forEach(w=>{const i=new Image();i.src=`img/${w.img}.jpg`});
+/* problem -> screens map */
+const M=[[0,['work-status','recon']],[1,['to-approve','sent-back','gst']],[2,['due','overview']],[3,['import','agent']],[4,['overview','work-status']]];
+const SN={overview:'Overview',agent:'FinDesk Agent','work-status':'Work Status','to-approve':'To Approve','sent-back':'Send back',recon:'Bank reconciliation',gst:'GST · 2B match',due:'Due dates',import:'Import data'};
+$('#pm').innerHTML=M.map(([t,sc])=>{const th=T[t],who=['P1','P2','P3','P4'].filter((_,i)=>th[2][i]);
+  return `<div class="pm-row"><div><h4>${th[0]}</h4><p>${th[1]}</p><div class="who">${who.map(x=>`<span class="chip">${x}</span>`).join('')}</div></div><div class="pm-shots">${sc.map(k=>`<button data-k="${k}"><img src="img/${k==='agent'?'agent-chart':k}.jpg" alt="${SN[k]} screen" loading="lazy"><span>${SN[k]} →</span></button>`).join('')}</div></div>`}).join('');
+$('#pm').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;
+  if(k==='agent'){document.getElementById('act6').scrollIntoView({behavior:reduce?'auto':'smooth'});return}
+  const i=W.findIndex(w=>w.img===k);if(i<0)return;wsteps.children[i].click();
+  wsteps.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})});
 drawW();
 
 /* IA */
