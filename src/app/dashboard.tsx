@@ -1,4 +1,4 @@
-import type { MouseEvent as RME, ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type MouseEvent as RME, type ReactNode } from 'react'
 import type { Behavior, UI } from '../design/Interactive'
 import type { Override } from '../design/render'
 import type { DNode } from '../design/types'
@@ -61,7 +61,51 @@ function Ring({ size, pct }: { size: number; pct: number }) {
   )
 }
 
+const OPEN = '__dash-open'
+const OPEN_H = '__dash-open-h'
+
+/** Where everything moves while a row is open: rows under it, the card that holds it and the cards below. */
+function layoutFor(ui: UI): { row: string; h: number; shift: Map<string, number>; grow: Set<string> } | undefined {
+  const row = ui.value(OPEN)
+  const r = row ? ui.ann.byId.get(row) : undefined
+  if (!r) return
+  const h = Number(ui.value(OPEN_H)) || 220
+  const shift = new Map<string, number>()
+  const grow = new Set<string>()
+  let cur: DNode = r
+  for (let p = ui.ann.parent.get(cur.i); p; cur = p, p = ui.ann.parent.get(p.i)) {
+    for (const sib of p.k ?? []) {
+      const below = sib.y >= cur.y + cur.h - 2
+      const overlaps = sib.x < cur.x + cur.w && sib.x + sib.w > cur.x
+      if (sib !== cur && below && overlaps) shift.set(sib.i, h)
+    }
+    if (!ui.ann.parent.get(p.i)) break // the screen itself: the page scrolls instead
+    grow.add(p.i)
+  }
+  return { row, h, shift, grow }
+}
+
+/** The details, drawn right under their row in the same tint, so it's clear which row they belong to. */
+function Expand({ ui, children }: { ui: UI; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const h = ref.current?.offsetHeight
+    if (h && Math.abs(h - (Number(ui.value(OPEN_H)) || 0)) > 1) ui.setValue(OPEN_H, String(h))
+  })
+  useEffect(() => {
+    const t = window.setTimeout(() => ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80)
+    return () => window.clearTimeout(t)
+  }, [])
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
+  return (
+    <div ref={ref} className="dd-inline" onClick={stop} onMouseDown={stop} onKeyDown={stop} role="region" aria-label="Details">
+      {children}
+    </div>
+  )
+}
+
 export function dashboardBehavior(): Behavior {
+  const shut = (ui: UI) => { ui.close(); ui.setValue(OPEN, '') }
   const month = (ui: UI) => {
     const m = ui.text(MONTH_ID).trim().split(' ')[0]
     return FY.includes(m) ? m : 'November'
@@ -101,13 +145,13 @@ export function dashboardBehavior(): Behavior {
         )}
         <p className="dd-note">{st.when < 0 ? `Everything for ${mon} was finished and approved.` : st.when > 0 ? `${mon}’s work opens at the start of the month.` : st.note}</p>
         <div className="dd-actions">
-          <button className="s-btn primary" onClick={() => { ui.close(); ui.toast(`Message sent to ${first}`) }}>Message {first}</button>
+          <button className="s-btn primary" onClick={() => { shut(ui); ui.toast(`Message sent to ${first}`) }}>Message {first}</button>
           <button className="s-btn" onClick={() => {
-            ui.close()
+            shut(ui)
             const f = formFor('Assign task')
             ui.sheet(<FormSheet title={`Assign task to ${first}`} fields={f.fields.filter((x) => x.key !== 'who')} submit="Assign" onClose={() => ui.sheet(null)} onSubmit={() => { ui.sheet(null); ui.toast(f.done) }} />)
           }}>Assign task</button>
-          <button className="s-btn" onClick={() => { ui.close(); ui.nav(appPath('review-work-status')) }}>Open in Work status</button>
+          <button className="s-btn" onClick={() => { shut(ui); ui.nav(appPath('review-work-status')) }}>Open in Work status</button>
         </div>
       </div>
     )
@@ -118,34 +162,34 @@ export function dashboardBehavior(): Behavior {
       lines: [['194C · Contractors', '8 deductions', '₹21,400'], ['194J · Professional fees', '6 deductions', '₹18,200'], ['192 · Salaries', '4 deductions', '₹9,000']],
       note: 'December deductions so far. Pay by 7 Jan to avoid interest.',
       actions: (ui) => <>
-        <button className="s-btn primary" onClick={() => { ui.close(); const f = formFor('Create challan'); ui.sheet(<FormSheet title="Pay TDS · December" fields={f.fields} submit={f.submit} onClose={() => ui.sheet(null)} onSubmit={() => { ui.sheet(null); ui.toast(f.done) }} />) }}>Pay now</button>
-        <button className="s-btn" onClick={() => { ui.close(); ui.toast('Reminder set for 5 Jan') }}>Remind me</button>
-        <button className="s-btn" onClick={() => { ui.close(); ui.nav(appPath('tax-and-compliance-tds')) }}>Open TDS</button>
+        <button className="s-btn primary" onClick={() => { shut(ui); const f = formFor('Create challan'); ui.sheet(<FormSheet title="Pay TDS · December" fields={f.fields} submit={f.submit} onClose={() => ui.sheet(null)} onSubmit={() => { ui.sheet(null); ui.toast(f.done) }} />) }}>Pay now</button>
+        <button className="s-btn" onClick={() => { shut(ui); ui.toast('Reminder set for 5 Jan') }}>Remind me</button>
+        <button className="s-btn" onClick={() => { shut(ui); ui.nav(appPath('tax-and-compliance-tds')) }}>Open TDS</button>
       </>,
     },
     '1123:8987': {
       lines: [['194C · Contractors', '9 deductions', '₹23,100'], ['194J · Professional fees', '7 deductions', '₹19,000'], ['192 · Salaries', '5 deductions', '₹10,000']],
       note: 'Paid on 5 Dec from HDFC ••4521, two days before the due date.',
       actions: (ui) => <>
-        <button className="s-btn primary" onClick={() => { ui.close(); window.print() }}>Download challan</button>
-        <button className="s-btn" onClick={() => { ui.close(); ui.nav(appPath('tax-and-compliance-tds')) }}>Open TDS</button>
+        <button className="s-btn primary" onClick={() => { shut(ui); window.print() }}>Download challan</button>
+        <button className="s-btn" onClick={() => { shut(ui); ui.nav(appPath('tax-and-compliance-tds')) }}>Open TDS</button>
       </>,
     },
     '1123:9018': {
       checks: [['October deposit paid', true], ['November deposit paid', true], ['December deposit (due 7 Jan)', false], ['Deductee PANs checked', true]],
       note: 'The return can be filed once the December deposit is paid.',
       actions: (ui) => <>
-        <button className="s-btn primary" onClick={() => { ui.close(); const f = formFor('Review & file'); ui.sheet(<FormSheet title="Prepare TDS return · Q3" fields={f.fields} submit={f.submit} onClose={() => ui.sheet(null)} onSubmit={() => { ui.sheet(null); ui.toast(f.done) }} />) }}>Prepare return</button>
-        <button className="s-btn" onClick={() => { ui.close(); ui.sheet(<NoteSheet title="Assign Q3 return" sub="Rahul gets a task with your note" submit="Assign" onClose={() => ui.sheet(null)} onSubmit={() => { ui.sheet(null); ui.toast('Assigned to Rahul') }} />) }}>Assign to Rahul</button>
-        <button className="s-btn" onClick={() => { ui.close(); ui.nav(appPath('tax-and-compliance-due-dates')) }}>Due dates</button>
+        <button className="s-btn primary" onClick={() => { shut(ui); const f = formFor('Review & file'); ui.sheet(<FormSheet title="Prepare TDS return · Q3" fields={f.fields} submit={f.submit} onClose={() => ui.sheet(null)} onSubmit={() => { ui.sheet(null); ui.toast(f.done) }} />) }}>Prepare return</button>
+        <button className="s-btn" onClick={() => { shut(ui); ui.sheet(<NoteSheet title="Assign Q3 return" sub="Rahul gets a task with your note" submit="Assign" onClose={() => ui.sheet(null)} onSubmit={() => { ui.sheet(null); ui.toast('Assigned to Rahul') }} />) }}>Assign to Rahul</button>
+        <button className="s-btn" onClick={() => { shut(ui); ui.nav(appPath('tax-and-compliance-due-dates')) }}>Due dates</button>
       </>,
     },
     '1123:9043': {
       checks: [['July deposit paid', true], ['August deposit paid', true], ['September deposit paid', true], ['Return filed on 28 Oct', true]],
       note: '₹1,46,300 reported for Jul – Sep. Filed three days early.',
       actions: (ui) => <>
-        <button className="s-btn primary" onClick={() => { ui.close(); window.print() }}>Download acknowledgement</button>
-        <button className="s-btn" onClick={() => { ui.close(); ui.nav(appPath('tax-and-compliance-filing-history')) }}>Filing history</button>
+        <button className="s-btn primary" onClick={() => { shut(ui); window.print() }}>Download acknowledgement</button>
+        <button className="s-btn" onClick={() => { shut(ui); ui.nav(appPath('tax-and-compliance-filing-history')) }}>Filing history</button>
       </>,
     },
   }
@@ -170,29 +214,53 @@ export function dashboardBehavior(): Behavior {
     )
   }
 
-  const open = (rowId: string, el: HTMLElement, ui: UI, team: boolean) => {
-    if (ui.popOwner() === rowId) { ui.close(); return }
-    let row = el
-    while (row.parentElement && !row.classList.contains('d-row')) row = row.parentElement
-    const n = ui.ann.byId.get(rowId)!
-    ui.popover(row, n, team ? <TeamDetail id={rowId} ui={ui} /> : <TdsDetail id={rowId} ui={ui} />, { width: n.w, owner: rowId })
+  const open = (rowId: string, ui: UI) => {
+    ui.close()
+    ui.setValue(OPEN, ui.value(OPEN) === rowId ? '' : rowId)
   }
 
   const pickMonth = (el: HTMLElement, ui: UI) => {
     const cur = month(ui)
     ui.menu(el, ui.ann.byId.get(MONTH_FIELD)!, FY.map((m) => ({
       label: m, hint: m === 'November' ? 'This month' : undefined, selected: m === cur,
-      onPick: () => { ui.close(); ui.setValue(MONTH_ID, m) },
+      onPick: () => { shut(ui); ui.setValue(MONTH_ID, m) },
     })), { width: 200 })
   }
 
   return {
     patch(n, ui): Override | undefined {
+      const lay = layoutFor(ui)
+      const own = base(n, ui)
+      if (!lay) return own
+      const dy = lay.shift.get(n.i)
+      const dh = lay.grow.has(n.i) ? lay.h : 0
+      if (!dy && !dh) return own
+      return { ...own, patch: { ...own?.patch, ...(dy ? { y: n.y + dy } : {}), ...(dh ? { h: n.h + dh } : {}) } }
+    },
+    onAction(a, ui) {
+      // "View all" on the TDS card opens the TDS screen
+      if (/^view all/i.test(a.label.trim()) && rowOf(a.node.i, ui, ['1123:8948'])) { ui.nav(appPath('tax-and-compliance-tds')); return true }
+      if (a.node.i === MONTH_FIELD || rowOf(a.node.i, ui, [MONTH_FIELD])) { pickMonth(a.el, ui); return true }
+      const team = rowOf(a.node.i, ui, TEAM_ROWS)
+      const id = team ?? rowOf(a.node.i, ui, TDS_ROWS)
+      if (!id) return
+      open(id, ui)
+      return true
+    },
+  }
+
+  function base(n: DNode, ui: UI): Override | undefined {
       if (TEAM_ROWS.includes(n.i) || TDS_ROWS.includes(n.i)) {
-        if (ui.popOwner() === n.i) return { className: 'd-row d-click d-row-on', props: { 'aria-expanded': true } }
+        if (ui.value(OPEN) === n.i) {
+          const team = TEAM_ROWS.includes(n.i)
+          return {
+            className: 'd-row d-click d-row-on', props: { 'aria-expanded': true }, patch: { cl: undefined },
+            extra: <div className="dd-slot" style={{ top: n.h }}><Expand ui={ui}>{team ? <TeamDetail id={n.i} ui={ui} /> : <TdsDetail id={n.i} ui={ui} />}</Expand></div>,
+          }
+        }
         return { props: { 'aria-expanded': false } }
       }
-      if (n.n === 'keyboard_arrow_right' && rowOf(n.i, ui, TEAM_ROWS)) return { className: 'd-row-arrow' }
+      if (n.n === 'keyboard_arrow_right' && rowOf(n.i, ui, [...TEAM_ROWS, ...TDS_ROWS])) return { className: 'd-row-arrow' }
 
       if (n.i === MONTH_FIELD) return { className: 'd-field d-click', props: { role: 'combobox', 'aria-label': 'Month', tabIndex: 0, onClick: (e: RME<HTMLElement>) => { e.stopPropagation(); pickMonth(e.currentTarget, ui) } } }
       const m = month(ui)
@@ -224,17 +292,5 @@ export function dashboardBehavior(): Behavior {
       if (/^Waiting on statement$/.test(c) && past) return fit(n, 'Fully matched')
       if (/^\d+ sales invoices$|^42 bills this month$/.test(c) && !past) return fit(n, 'Opens on the 1st')
       return undefined
-    },
-    onAction(a, ui) {
-      // "View all" on the TDS card opens the TDS screen
-      if (/^view all/i.test(a.label.trim()) && rowOf(a.node.i, ui, ['1123:8948'])) { ui.nav(appPath('tax-and-compliance-tds')); return true }
-      if (a.node.i === MONTH_FIELD || rowOf(a.node.i, ui, [MONTH_FIELD])) { pickMonth(a.el, ui); return true }
-      const team = rowOf(a.node.i, ui, TEAM_ROWS)
-      const tds = team ? undefined : rowOf(a.node.i, ui, TDS_ROWS)
-      const id = team ?? tds
-      if (!id) return
-      open(id, a.el, ui, !!team)
-      return true
-    },
-  }
+    }
 }

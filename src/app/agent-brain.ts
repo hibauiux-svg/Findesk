@@ -1,4 +1,5 @@
 import { curatedAnswer, type Msg } from './agent'
+import { toneOf, type Viz } from './agent-viz'
 
 /* How the FinDesk Agent answers anything: it looks the question up in everything the app shows (every table
    row, figure and note on every screen — built by scripts/agent-index.ts) and replies from what it finds,
@@ -12,7 +13,7 @@ let loading: Promise<Index> | undefined
 const load = () => (loading ??= import('./agent-index.json').then((m) => {
   const raw = m.default as unknown as Index
   // suggestion chips ("What’s due this week?") are questions, not facts
-  return { ...raw, recs: raw.recs.filter((r) => !/\?\s*$/.test(r.t) && !/\?\s*$/.test(r.x)) }
+  return { ...raw, screens: raw.screens.filter((x) => x.slug !== 'agent'), recs: raw.recs.filter((r) => r.s !== 'agent' && !/\?\s*$/.test(r.t) && !/\?\s*$/.test(r.x)) }
 }))
 
 /** Names the books know: customers, vendors, people, banks — and ids like INV-2026-1184 or KF/2302. */
@@ -26,6 +27,9 @@ function nameList(idx: Index): Map<string, string> {
     for (const id of r.x.match(/\b[A-Z]{2,5}[-/]\d[\w/-]*|\b[A-Z]{2,4}-\d{4}-\d{3,4}\b/g) ?? []) names.set(norm(id), id)
     for (const b of r.x.match(/\b(HDFC|ICICI|SBI)\b/g) ?? []) names.set(norm(b), b)
   }
+  // "TDS", "GST", "Sales" are topics, not names
+  const topicWords = new Set(idx.screens.flatMap((x) => norm(`${x.title} ${x.group}`).split(' ')))
+  for (const k of [...names.keys()]) if (topicWords.has(k)) names.delete(k)
   return names
 }
 export const preloadAgentIndex = () => { void load() }
@@ -37,12 +41,14 @@ const STOP = new Set(('a an the is are was were be been am do does did done have
 const SUPER = /\b(biggest|largest|highest|top|maximum|max|most expensive|costliest)\b/i
 const LEAST = /\b(smallest|lowest|least|minimum|min|cheapest)\b/i
 const COUNT = /\b(how many|count|number of)\b/i
+const CHART = /\b(chart|graph|visual|visuali[sz]e|breakdown|break up|split|compare|comparison|trend|analy[sz]e|analysis|summary|summari[sz]e|at a glance|dashboard|plot)\b/i
 const GREET = /^(hi|hello|hey|hai|hlo|good (morning|afternoon|evening)|namaste|namaskaram)\b/i
 const THANKS = /^(thanks|thank you|thx|great|nice|super|cool)\b/i
 
 const norm = (s: string) => s.toLowerCase().replace(/[’']/g, '').replace(/[^\p{L}\p{N}₹&%\s.-]/gu, ' ').replace(/\s+/g, ' ').trim()
 const stem = (w: string) => w.length > 4 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w
-const SHAPE = new Set('biggest largest highest top maximum max smallest lowest minimum min cheapest expensive costliest count number total'.split(' '))
+const SHAPE = new Set(('biggest largest highest top maximum max smallest lowest minimum min cheapest expensive costliest count number total ' +
+  'chart graph visual visualise visualize breakdown break split compare comparison trend analyse analyze analysis summary summarise summarize glance dashboard plot').split(' '))
 const words = (s: string) => norm(s).split(' ').filter((w) => w && !STOP.has(w) && !SHAPE.has(w)).map(stem)
 // everyday words → the words the books use
 const SYN: Record<string, string[]> = {
@@ -100,6 +106,75 @@ function entityIn(q: string, idx: Index): string | undefined {
   }
 }
 
+
+/* ---- Turning rows into pictures ---- */
+
+const LABEL_KEY = /^(customer|vendor|paid to|received from|expense|entry|document|party|account|return|deductee · pan|member|person|name|item|particulars|deductee)$/i
+const AMOUNT_KEYS = ['Total', 'Amount', 'Money in', 'Money out', 'Paid / credited', 'Tax paid', 'Balance', 'Debit', 'Credit', 'Taxable', 'TDS', 'ITC']
+const STATUS_KEY = /^(status|agent check|deposited|in gstr-2b|check|next step)$/i
+const NOUN: Record<string, string> = {
+  'accounting-sales': 'sales invoices', 'accounting-purchases': 'purchase bills', 'accounting-expenses': 'expenses', 'accounting-payments': 'payments',
+  'accounting-receipts': 'receipts', 'documents-bills-and-invoices': 'documents', 'review-to-approve': 'entries waiting', 'reports-receivables': 'receivables',
+  'reports-payables': 'payables', 'tax-and-compliance-tds': 'TDS deductions', 'tax-and-compliance-gst': 'GST bills', 'banking-bank-transactions': 'bank transactions',
+}
+const short = (n: number) => (Math.abs(n) >= 1e7 ? `₹${(n / 1e7).toFixed(2)}Cr` : Math.abs(n) >= 1e5 ? `₹${(n / 1e5).toFixed(1)}L` : rupees(n))
+const screenOf = (idx: Index, slug: string) => idx.screens.find((x) => x.slug === slug)!
+const tableOf = (idx: Index, slug: string) => idx.recs.filter((r) => r.s === slug && (r.p?.length ?? 0) >= 2 && !/^(page )?total\b/i.test(r.t) && !/^₹/.test(r.t))
+const labelOf = (r: Rec) => ((r.p ?? []).find(([k]) => LABEL_KEY.test(k))?.[1] ?? r.t).split(' · ')[0].trim()
+function amtOf(r: Rec): number | undefined {
+  for (const k of AMOUNT_KEYS) { const v = r.p?.find(([kk]) => kk === k)?.[1]; const a = v ? amountOf(v) : undefined; if (a) return a }
+  const all = (r.p ?? []).map(([, v]) => amountOf(v) ?? 0).filter(Boolean)
+  return all.length ? Math.max(...all.map(Math.abs)) : undefined
+}
+const statusOf = (r: Rec) => { const v = r.p?.find(([k]) => STATUS_KEY.test(k))?.[1]?.split(' · ')[0]; return v && v !== '—' && v.length <= 24 && !/\d{3}|₹/.test(v) ? v : undefined }
+const askFor = (idx: Index, label: string) => (nameList(idx).has(norm(label)) ? `Tell me about ${label}` : undefined)
+/** The bits of a row worth a second line: its other parts and date, without repeating the name. */
+function subOf(r: Rec, idx: Index, withScreen = false): string {
+  const label = labelOf(r)
+  const parts = r.t.split(' · ').filter((p) => p.trim() && p.trim() !== label).slice(0, 2)
+  const date = r.p?.find(([k]) => /^(date|due|when|sent)$/i.test(k))?.[1]
+  return [withScreen ? screenOf(idx, r.s).title : '', ...parts, date].filter(Boolean).join(' · ')
+}
+function rowCard(r: Rec, idx: Index, withScreen = false) {
+  const a = amtOf(r)
+  const st = statusOf(r)
+  const label = labelOf(r)
+  return { title: label, sub: subOf(r, idx, withScreen), amount: a ? rupees(a) : undefined, status: st, tone: st ? toneOf(st) : undefined, ask: askFor(idx, label), slug: askFor(idx, label) ? undefined : r.s }
+}
+/** A screen at a glance: its headline figures, who or what is biggest, and how the rows split by status or age. */
+function screenViz(idx: Index, slug: string, rows?: Rec[]): Viz[] {
+  const out: Viz[] = []
+  const figs = idx.recs.filter((r) => r.s === slug && r.p?.length === 1 && amountOf(r.p[0][1]) !== undefined).slice(0, 4)
+  if (figs.length) out.push({ kind: 'kpis', items: figs.map((r) => ({ label: (r.p![0][0] || r.t).split(' · ')[0] || 'Total', value: r.p![0][1].split(' · ')[0], sub: r.t !== r.p![0][0] ? r.t.split(' · ').slice(1).join(' · ') || undefined : undefined, tone: /overdue|late/i.test(r.t) ? 'bad' as const : undefined })) })
+  const table = rows ?? tableOf(idx, slug)
+  const noun = NOUN[slug] ?? screenOf(idx, slug).title.toLowerCase()
+  // ageing reports: split by age bucket
+  const ages = ['Current', '1–30', '31–60', '61–90', '90+']
+  if (table.some((r) => r.p?.some(([k]) => k === '90+'))) {
+    const sums = ages.map((k) => table.reduce((a, r) => a + (amountOf(r.p?.find(([kk]) => kk === k)?.[1] ?? '') ?? 0), 0))
+    const tones = ['good', 'info', 'warn', 'bad', 'bad'] as const
+    out.push({ kind: 'split', title: 'By age', items: ages.map((k, i) => ({ label: k === 'Current' ? 'Not due' : `${k} days`, value: sums[i], display: short(sums[i]), tone: tones[i] })).filter((x) => x.value > 0) })
+  }
+  // biggest by name
+  const by = new Map<string, number>()
+  for (const r of table) { const a = amtOf(r); if (a) by.set(labelOf(r), (by.get(labelOf(r)) ?? 0) + Math.abs(a)) }
+  const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 6)
+  if (top.length >= 2) out.push({ kind: 'bars', title: `Biggest ${noun}`, items: top.map(([label, v]) => ({ label, value: v, display: rupees(v), ask: askFor(idx, label) })) })
+  // split by status
+  const st = new Map<string, { n: number; a: number }>()
+  for (const r of table) { const s0 = statusOf(r); if (s0 && s0 !== '—') { const e = st.get(s0) ?? { n: 0, a: 0 }; e.n++; e.a += Math.abs(amtOf(r) ?? 0); st.set(s0, e) } }
+  if (st.size >= 2 && st.size <= 7) {
+    out.push({ kind: 'split', title: `${noun[0].toUpperCase()}${noun.slice(1)} by status`, items: [...st].sort((a, b) => b[1].n - a[1].n).map(([label, e]) => ({ label, value: e.n, display: `${e.n}${e.a ? ` · ${short(e.a)}` : ''}`, tone: toneOf(label), ask: `How many ${noun} are ${label.toLowerCase()}?` })) })
+  }
+  return out
+}
+function chipsFor(idx: Index, slug: string): string[] {
+  const noun = NOUN[slug]
+  if (!noun) return []
+  const st = [...new Set(tableOf(idx, slug).map(statusOf).filter((x): x is string => !!x && x !== '—' && toneOf(x) !== 'good'))].slice(0, 1)
+  return [`Biggest ${noun.replace(/ waiting$/, '')}`, ...st.map((x) => `How many ${noun} are ${x.toLowerCase()}?`), `Smallest ${noun.replace(/ waiting$/, '')}`].slice(0, 3)
+}
+
 export async function answerFromBooks(q: string): Promise<Msg> {
   const t = q.trim()
   if (GREET.test(t)) return { from: 'agent', text: 'Hello! I can look up anything in your books — a customer, a vendor, an invoice, someone on your team, what’s due or what’s waiting. What would you like to know?' }
@@ -124,10 +199,27 @@ export async function answerFromBooks(q: string): Promise<Msg> {
     // "How much…": the figure first, then the detail
     const fig = wantsAmount && hasAmt(top) ? (top.p ?? []).filter(([, v]) => amountOf(v) !== undefined).pop() : undefined
     const lead = fig && /\bowe/i.test(t) ? `${name} owes you ${fig[1]} (${screen.title}).\n\n` : fig ? `${name} — ${fig[0] && !/^\d/.test(fig[0]) ? fig[0].toLowerCase() + ' ' : ''}${fig[1]} (${screen.title}).\n\n` : ''
+    void lines; void more
+    const kpis: Viz = { kind: 'kpis', items: [
+      ...(fig ? [{ label: /\bowe/i.test(t) ? 'Owes you' : fig[0] && !/^\d|·/.test(fig[0]) ? fig[0] : 'Amount', value: fig[1].split(' · ')[0], sub: screen.title }] : []),
+      { label: 'Entries', value: String(ranked.length), sub: `on ${screens.length} ${screens.length === 1 ? 'screen' : 'screens'}` },
+    ] }
+    // its rows with amounts, as bars, when there are a few of the same kind (invoices, bills)
+    const tables = new Map<string, Rec[]>()
+    for (const r of ranked) if ((r.p?.length ?? 0) >= 2 && amtOf(r) && !/review history|approved|to approve/i.test(screenOf(idx, r.s).title)) tables.set(r.s, [...(tables.get(r.s) ?? []), r])
+    const sameTable = [...tables.values()].sort((a, b) => b.length - a.length)[0] ?? []
+    const tableTitle = sameTable[0] ? screenOf(idx, sameTable[0].s).title : screen.title
+    const viz: Viz[] = [kpis]
+    if (sameTable.length >= 2) viz.push({ kind: 'bars', title: `${name} on ${tableTitle}`, items: sameTable.slice(0, 5).map((r) => ({ label: r.t.split(' · ').filter((x) => !norm(x).includes(ent))[0] ?? labelOf(r), value: amtOf(r)!, display: rupees(amtOf(r)!), sub: statusOf(r) ?? subOf(r, idx), tone: statusOf(r) ? toneOf(statusOf(r)!) : undefined })) })
+    viz.push({ kind: 'rows', title: 'Where it shows up', items: ranked.filter((r) => !(sameTable.length >= 2 && sameTable.slice(0, 5).includes(r))).slice(0, 5).map((r) => ({ ...rowCard(r, idx), title: screenOf(idx, r.s).title, sub: r.t.split(' · ').filter((x) => !norm(x).includes(ent)).slice(0, 2).join(' · ') || subOf(r, idx), ask: undefined, slug: r.s })) })
     return {
       from: 'agent',
-      text: `${lead}Here’s what your books show for ${name} (${ranked.length} ${ranked.length === 1 ? 'entry' : 'entries'} on ${screens.length} ${screens.length === 1 ? 'screen' : 'screens'}):\n\n${lines.join('\n')}${more}`,
+      text: lead ? lead.trim() : `Here’s ${name} across your books.`,
+      viz,
       link: { label: `Open ${screen.title}`, slug: screen.slug },
+      chips: (ranked.some((r) => r.s === 'workspace-team-members') ? ['How is my team doing?', 'What was sent back?']
+        : ranked.some((r) => r.s === 'reports-receivables') ? [`How much does ${name} owe?`, 'Who owes me the most?']
+        : ranked.some((r) => r.s === 'reports-payables' || r.s === 'accounting-purchases') ? ['Biggest bill this month', 'Vendors with ITC at risk'] : ['What is due this week?']).filter((x) => norm(x) !== norm(t)),
     }
   }
 
@@ -162,9 +254,13 @@ export async function answerFromBooks(q: string): Promise<Msg> {
     const withAmt = base.filter((r) => (r.p?.length ?? 0) >= 2 && big(r) > 0 && !/total/i.test(r.t))
     if (withAmt.length) {
       const sorted = withAmt.sort((a, b) => (LEAST.test(t) ? big(a) - big(b) : big(b) - big(a)))
+      const first = sorted[0]
+      const sc = screenOf(idx, first.s)
       return {
         from: 'agent',
-        text: `${LEAST.test(t) ? 'Smallest' : 'Largest'} first:\n\n${sorted.slice(0, 4).map((r) => line(r, idx)).join('\n')}`,
+        text: `The ${LEAST.test(t) ? 'smallest' : 'biggest'} is ${labelOf(first)} — ${rupees(amtOf(first) ?? big(first))} (${sc.title}).`,
+        viz: [{ kind: 'bars', title: `${LEAST.test(t) ? 'Smallest' : 'Biggest'} ${NOUN[first.s] ?? sc.title.toLowerCase()}`, items: sorted.slice(0, 6).map((r, i) => ({ label: labelOf(r), value: amtOf(r) ?? big(r), display: rupees(amtOf(r) ?? big(r)), sub: [subOf(r, idx, r.s !== first.s), statusOf(r)].filter(Boolean).join(' · '), tone: i === 0 ? 'warn' as const : statusOf(r) && toneOf(statusOf(r)!) === 'bad' ? 'bad' as const : 'info' as const, ask: askFor(idx, labelOf(r)) })) }],
+        chips: chipsFor(idx, first.s).filter((c) => !new RegExp(LEAST.test(t) ? '^Smallest' : '^Biggest').test(c)),
         link: (() => { const sc = idx.screens.find((x) => x.slug === sorted[0].s)!; return { label: `Open ${sc.title}`, slug: sc.slug } })(),
       }
     }
@@ -172,12 +268,11 @@ export async function answerFromBooks(q: string): Promise<Msg> {
 
   if (COUNT.test(t)) {
     const toks = (r: Rec) => norm(r.x).split(' ').map(stem)
-    const tableOf = (slug: string) => idx.recs.filter((r) => r.s === slug && (r.p?.length ?? 0) >= 2 && !/^page total/i.test(r.t))
     // try the screens named by the question, best first, then any screen whose rows carry the status asked about
     const cands = [...fit.filter((x) => x.f > 0).sort((a, b) => b.f - a.f).map((x) => x.slug), mainSlug]
     let home = cands[0], rows: Rec[] = []
     for (const slug of cands) {
-      const table = tableOf(slug)
+      const table = tableOf(idx, slug)
       if (!table.length) continue
       const title = norm(idx.screens.find((x) => x.slug === slug)!.title).split(' ').map(stem)
       const wanted = own.filter((w) => !title.includes(w) && !(SYN[w] ?? []).some((x) => title.includes(x)))
@@ -198,23 +293,46 @@ export async function answerFromBooks(q: string): Promise<Msg> {
     }
     if (rows.length) {
       const total = rows.reduce((a, r) => a + (amountOf(r.p!.find(([k]) => /total|amount/i.test(k))?.[1] ?? '') ?? 0), 0)
+      const all = tableOf(idx, home)
+      const noun = NOUN[home] ?? main.title.toLowerCase()
+      const statusSplit = screenViz(idx, home).filter((v) => v.kind === 'split')
       return {
         from: 'agent',
-        text: `${rows.length} on the ${main.title} screen${total ? `, ${rupees(total)} in total` : ''}:\n\n${rows.slice(0, 6).map((r) => line(r, idx)).join('\n')}${rows.length > 6 ? `\n\n…and ${rows.length - 6} more.` : ''}`,
+        text: `${rows.length} ${rows.length === 1 ? 'one' : 'of them'} on ${main.title}${total ? `, ${rupees(total)} in total` : ''}.`.replace(/^(\d+) one/, '$1').replace(/^1 of them/, 'Just 1'),
+        viz: [
+          { kind: 'kpis', items: [{ label: 'Found', value: `${rows.length} of ${all.length}`, sub: noun }, ...(total ? [{ label: 'Worth', value: rupees(total), tone: statusOf(rows[0]) ? toneOf(statusOf(rows[0])!) : undefined, sub: statusOf(rows[0]) }] : [])] },
+          ...statusSplit,
+          { kind: 'rows', items: rows.slice(0, 6).map((r) => rowCard(r, idx)) },
+        ],
+        chips: chipsFor(idx, home),
         link: { label: `Open ${main.title}`, slug: main.slug },
       }
     }
   }
 
+  // "Show sales as a chart", "analyse expenses": the screen at a glance
+  const glance = topical.find((x) => tableOf(idx, x).length >= 2 || idx.recs.some((r) => r.s === x && r.p?.length === 1)) ?? (tableOf(idx, mainSlug).length >= 2 ? mainSlug : undefined)
+  if (glance && (CHART.test(t) || own.every((w) => norm(screenOf(idx, glance).title + ' ' + screenOf(idx, glance).group).split(' ').map(stem).includes(w) || (SYN[w] ?? []).some((x) => norm(screenOf(idx, glance).title).includes(x))))) {
+    const sc = screenOf(idx, glance)
+    const viz = screenViz(idx, glance)
+    if (viz.length) return { from: 'agent', text: `Here’s ${sc.title} at a glance. Click a bar or a status to dig in.`, viz, link: { label: `Open ${sc.title}`, slug: sc.slug }, chips: chipsFor(idx, glance) }
+  }
+
   // A question about a whole area ("receivables", "bank accounts"): its headline figures, then what stands out.
   const asksScreen = ws.some((w) => norm(`${main.title} ${main.group}`).split(' ').map(stem).includes(w))
   const figures = idx.recs.filter((r) => r.s === mainSlug && r.p?.length === 1 && amountOf(r.p[0][1]) !== undefined).slice(0, 4)
-  const lines = (asksScreen && figures.length ? [...figures, ...pool.filter((r) => !figures.includes(r))] : pool).slice(0, 6)
+  const rest = pool.filter((r) => !figures.includes(r))
   const others = [...bySlug.keys()].filter((s) => s !== mainSlug).map((s) => idx.screens.find((x) => x.slug === s)!.title).slice(0, 3)
+  const viz: Viz[] = []
+  if (figures.length && asksScreen) viz.push({ kind: 'kpis', items: figures.map((r) => ({ label: (r.p![0][0] || r.t).split(' · ')[0] || 'Total', value: r.p![0][1].split(' · ')[0] })) })
+  const rows = rest.slice(0, 6)
+  if (rows.length) viz.push({ kind: 'rows', items: rows.map((r) => (r.p?.length ?? 0) >= 2 ? rowCard(r, idx, r.s !== mainSlug) : { title: r.t.split(' · ')[0], sub: [r.s !== mainSlug ? screenOf(idx, r.s).title : '', ...r.x.replace(r.t, '').split(' · ').filter(Boolean).slice(0, 2)].filter(Boolean).join(' · '), amount: r.p?.[0]?.[1] && amountOf(r.p[0][1]) !== undefined ? r.p[0][1].split(' · ')[0] : undefined, slug: r.s }) })
   return {
     from: 'agent',
-    text: `From ${main.title}${main.group !== main.title ? ` (${main.group})` : ''}:\n\n${lines.map((r) => line(r, idx)).join('\n')}${others.length ? `\n\nAlso mentioned on ${others.join(', ')}.` : ''}`,
+    text: `Here’s what I found on ${main.title}${main.group !== main.title ? ` (${main.group})` : ''}.${others.length ? ` Also mentioned on ${others.join(', ')}.` : ''}`,
+    viz,
     link: { label: `Open ${main.title}`, slug: main.slug },
+    chips: chipsFor(idx, mainSlug),
   }
 }
 
@@ -223,6 +341,11 @@ export async function answerFromBooks(q: string): Promise<Msg> {
 export async function agentReply(q: string): Promise<Msg> {
   const idx = await load()
   const shaped = SUPER.test(q) || LEAST.test(q) || COUNT.test(q)
-  if (!shaped && !entityIn(q.trim(), idx)) { const c = curatedAnswer(q); if (c) return c }
-  return answerFromBooks(q)
+  const c = shaped || entityIn(q.trim(), idx) ? undefined : curatedAnswer(q)
+  // "Show the receivables chart": a chart from the screen's rows beats the written-up answer, when there is one
+  if (CHART.test(q)) {
+    const m = await answerFromBooks(q)
+    if (!c || m.viz?.some((v) => v.kind === 'bars' || v.kind === 'split')) return m
+  }
+  return c ?? answerFromBooks(q)
 }
