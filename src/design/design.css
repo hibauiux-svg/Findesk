@@ -137,3 +137,14 @@ textarea.d-input { overflow: auto; }
 .d-fly-head { padding: 8px 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6a7b72; }
 @keyframes d-fly-in { from { opacity: 0; margin-left: -4px; } to { opacity: 1; margin-left: 0; } }
 .d-empty { padding: 28px 16px; text-align: center; font: 500 14px/20px Inter, system-ui, sans-serif; color: #6a7b72; }
+
+/* Voice: the mic pulses while it listens */
+.d-mic { border-radius: 50%; transition: background-color .15s ease; }
+.d-mic-on { background: #fbe7e2; box-shadow: 0 0 0 6px #fbe7e2; animation: d-mic-pulse 1.2s ease-in-out infinite; overflow: visible !important; }
+.d-mic-on::before {
+  content: 'Listening…'; position: absolute; right: calc(100% + 14px); top: 50%; transform: translateY(-50%); white-space: nowrap;
+  font: 600 12px/1 Inter, system-ui, sans-serif; color: #d0573e; pointer-events: none;
+}
+.d-mic-on svg path, .d-mic-on svg [fill]:not([fill="none"]) { fill: #d0573e; }
+@keyframes d-mic-pulse { 0%, 100% { box-shadow: 0 0 0 6px #fbe7e2, 0 0 0 6px rgba(208, 87, 62, .35); } 50% { box-shadow: 0 0 0 6px #fbe7e2, 0 0 0 14px rgba(208, 87, 62, 0); } }
+@media (prefers-reduced-motion: reduce) { .d-mic-on { animation: none; } }

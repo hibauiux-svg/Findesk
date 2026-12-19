@@ -8,6 +8,7 @@ import type { DNode, ScreenData } from '../design/types'
 import { useStore } from '../store'
 import { agentBehavior, dashAgentBehavior, type Msg } from './agent'
 import { agentReply } from './agent-brain'
+import { speak, takeVoiceFlag } from './voice'
 import { dashboardBehavior } from './dashboard'
 import './app.css'
 
@@ -90,7 +91,7 @@ export function AppPage() {
     const wait = new Promise((r) => window.setTimeout(r, 700))
     agentReply(q)
       .catch((): Msg => ({ from: 'agent', text: 'Sorry, I couldn’t read your books just now. Please try again.' }))
-      .then(async (m) => { await wait; setTyping(false); setMsgs((ms) => [...ms, m]) })
+      .then(async (m) => { const spoken = takeVoiceFlag(); await wait; setTyping(false); setMsgs((ms) => [...ms, m]); if (spoken) speak(m.text) })
   }, [])
 
   // Questions sent from other screens (/app/agent?q=…)

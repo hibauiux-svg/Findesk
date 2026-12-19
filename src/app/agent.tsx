@@ -3,6 +3,7 @@ import type { Behavior, UI } from '../design/Interactive'
 import { appPath } from '../design/routes'
 import type { DNode } from '../design/types'
 import { Chips, Visual, type Viz } from './agent-viz'
+import { LISTENING, toggleListening } from './voice'
 
 /* FinDesk Agent: a working chat on the Agent screen. Answers come from the sample books shown
    across the app, so the figures match what the other screens show. */
@@ -161,11 +162,27 @@ function Chat({ msgs, typing, ui, width, height, ask }: { msgs: Msg[]; typing: b
 const HIDE_WHEN_CHATTING = new Set(['Welcome', 'Today’s brief', 'Try asking', 'Spacer'])
 const textsIn = (n: DNode): string => (n.tx ? n.tx.c : (n.k ?? []).map(textsIn).filter(Boolean).join(' ')).trim()
 
+const AGENT_MIC = '1123:25429'
+
+/** The mic: tap to talk, tap again to stop. It pulses while listening. */
+function micButton(ui: UI, inputId: string, ask: (q: string) => void) {
+  const on = !!inputId && ui.value(LISTENING) === inputId
+  return {
+    className: `d-icon d-mic${on ? ' d-mic-on' : ''}`,
+    props: {
+      role: 'button', tabIndex: 0, 'aria-pressed': on, 'aria-label': on ? 'Stop listening' : 'Ask by voice', title: on ? 'Listening… tap to stop' : 'Ask by voice',
+      onClick: (e: React.MouseEvent) => { e.stopPropagation(); toggleListening(ui, inputId, (t) => { ask(t); ui.setValue(inputId, '') }) },
+      onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleListening(ui, inputId, (t) => { ask(t); ui.setValue(inputId, '') }) } },
+    },
+  }
+}
+
 export function agentBehavior(msgs: Msg[], typing: boolean, ask: (q: string) => void, reset: () => void): Behavior {
   let inputId = ''
   return {
     patch(n, ui) {
       if (n.tx?.c.startsWith('Ask about payments')) inputId = n.i
+      if (n.i === AGENT_MIC) return micButton(ui, inputId || '1123:25428', ask)
       if (msgs.length && HIDE_WHEN_CHATTING.has(n.n)) return { patch: { hid: 1 } }
       if (n.n === 'Agent canvas' && msgs.length) {
         // the chat fills the space down to the question box
@@ -218,23 +235,6 @@ function inCard(id: string, ui: UI) {
   return false
 }
 
-/** Fills a field from the microphone where the browser supports speech input. */
-export function listen(ui: UI, inputId: string, onDone: (text: string) => void) {
-  const W = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec }
-  const Rec = W.SpeechRecognition ?? W.webkitSpeechRecognition
-  if (!Rec) { ui.toast('Voice input needs Chrome or Edge — type your question instead'); ui.focus(inputId); return }
-  const rec = new Rec()
-  rec.lang = 'en-IN'
-  rec.interimResults = true
-  ui.toast('Listening… ask your question')
-  let last = ''
-  rec.onresult = (e) => { last = [...e.results].map((r) => r[0].transcript).join(''); ui.setValue(inputId, last) }
-  rec.onerror = () => ui.toast('Couldn’t hear that — try again or type it')
-  rec.onend = () => { if (last.trim()) onDone(last) }
-  rec.start()
-}
-interface SpeechRec { lang: string; interimResults: boolean; start(): void; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> & Iterable<ArrayLike<{ transcript: string }>> }) => void; onerror: () => void; onend: () => void }
-
 function CardChat({ msgs, typing, ui, onClear, w, h, ask }: { msgs: Msg[]; typing: boolean; ui: UI; onClear: () => void; w: number; h: number; ask: (q: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => scrollToNewest(ref.current), [msgs.length, typing])
@@ -267,7 +267,7 @@ export function dashAgentBehavior(msgs: Msg[], typing: boolean, ask: (q: string)
       if (msgs.length && CARD_HIDE.has(n.i)) return { patch: { hid: 1 } }
       if (n.i === CARD && msgs.length) return { extra: <CardChat msgs={msgs} typing={typing} ui={ui} onClear={reset} w={n.w} h={n.h} ask={ask} /> }
       if (n.i === '1123:8842') return { className: 'd-btn', props: { role: 'button', 'aria-label': 'Send', onClick: (e: React.MouseEvent) => { e.stopPropagation(); send(ui) } } }
-      if (n.i === '1123:8839') return { className: 'd-icon', props: { role: 'button', 'aria-label': 'Speak', onClick: (e: React.MouseEvent) => { e.stopPropagation(); listen(ui, CARD_INPUT, (t) => { ask(t); ui.setValue(CARD_INPUT, '') }) } } }
+      if (n.i === '1123:8839') return micButton(ui, CARD_INPUT, ask)
       if (n.i === '1123:8834') return { className: 'd-icon', props: { role: 'button', 'aria-label': 'New chat', onClick: (e: React.MouseEvent) => { e.stopPropagation(); reset(); ui.focus(CARD_INPUT) } } }
       return undefined
     },
