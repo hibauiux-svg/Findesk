@@ -252,7 +252,7 @@ footer .small{font-size:13.5px;color:#9fb3a7;margin-top:40px}
    </div>
    <div class="btns"><a class="btn light" href="/signup">Open the live app ↗</a><a class="btn ghost" href="#hunch">Start the story</a></div>
   </div>
-  <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="img/overview.jpg" alt="FinDesk overview dashboard for a finance manager" data-z></div>
+  <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="/case-study/img/overview.jpg" alt="FinDesk overview dashboard for a finance manager" data-z></div>
  </div>
  <div class="wrap">
   <div class="pmap" id="pmap"></div>
@@ -538,7 +538,7 @@ const F=[
  ['Some software feels too complicated','They push through and sort large data by hand.','More training, slower review, more frustration.','Short flows, smart defaults, "Skip for now" in onboarding, and an assistant that answers in plain words.','agent','FinDesk Agent: ask what needs attention today.']];
 let fi=0;
 function drawF(){$('#tabs').innerHTML=F.map((f,i)=>`<button class="tab${i==fi?' sel':''}" role="tab" aria-selected="${i==fi}" data-i="${i}"><b>${i+1}</b>${f[0]}</button>`).join('');
- const f=F[fi];$('#finding').innerHTML=`<div><h3>${f[0]}</h3><div class="rows"><div class="row"><small>How they cope today</small>${f[1]}</div><div class="row bad"><small>Where it falls short</small>${f[2]}</div><div class="row good"><small>My design decision</small>${f[3]}</div></div></div><div><div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="img/${f[4]}.jpg" alt="${esc(f[5])}" data-z></div><p class="cap">${f[5]}</p></div>`}
+ const f=F[fi];$('#finding').innerHTML=`<div><h3>${f[0]}</h3><div class="rows"><div class="row"><small>How they cope today</small>${f[1]}</div><div class="row bad"><small>Where it falls short</small>${f[2]}</div><div class="row good"><small>My design decision</small>${f[3]}</div></div></div><div><div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="/case-study/img/${f[4]}.jpg" alt="${esc(f[5])}" data-z></div><p class="cap">${f[5]}</p></div>`}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){fi=+b.dataset.i;drawF();$('#tabs .sel').focus()}});drawF();
 
 /* IA */
@@ -601,7 +601,7 @@ const S=[['Getting started','signup','Create account','A short form; the button 
  ['Works with existing tools','agent','FinDesk Agent','Ask in plain words what\'s overdue or ready.']];
 const groups=[...new Set(S.map(s=>s[0]))];
 const gal=$('#gal');
-gal.innerHTML=S.map(s=>`<figure class="slide"><div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="img/${s[1]}.jpg" alt="${esc(s[2])} screen" data-z></div><figcaption><span class="k">${s[0]}</span><h4>${s[2]}</h4><p>${s[3]}</p></figcaption></figure>`).join('');
+gal.innerHTML=S.map(s=>`<figure class="slide"><div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="/case-study/img/${s[1]}.jpg" alt="${esc(s[2])} screen" data-z></div><figcaption><span class="k">${s[0]}</span><h4>${s[2]}</h4><p>${s[3]}</p></figcaption></figure>`).join('');
 $('#chap').innerHTML=groups.map(g=>`<button class="tab" data-g="${esc(g)}">${g}</button>`).join('');
 const slides=[...gal.children];let si=0;
 const go=i=>{si=Math.max(0,Math.min(slides.length-1,i));gal.scrollTo({left:slides[si].offsetLeft-gal.offsetLeft,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};

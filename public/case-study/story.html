@@ -468,7 +468,7 @@ textarea:focus{outline:2px solid var(--amber);border-color:transparent}
         <div class="paper p3"><b>Purchase bill · no copy</b><div class="ln"></div><div class="ln" style="width:80%"></div><span class="tag">Bill missing</span></div>
         <div class="paper p4"><b>GSTR-2B vs books</b><div class="ln"></div><div class="ln" style="width:50%"></div><span class="tag">Mismatch</span></div>
         <div class="paper p5"><b>GST due soon</b><div class="ln"></div><div class="ln" style="width:65%"></div><span class="tag">Deadline</span></div>
-        <div class="screen"><img src="img/overview.jpg" alt="The FinDesk overview: team progress, payments, receivables and the agent"></div>
+        <div class="screen"><img src="/case-study/img/overview.jpg" alt="The FinDesk overview: team progress, payments, receivables and the agent"></div>
       </div>
       <div class="switch" role="tablist" aria-label="Before and after"><button class="sel" data-v="pile" role="tab" aria-selected="true">The month-end pile</button><button data-v="calm" role="tab" aria-selected="false">With FinDesk</button></div>
       <p class="cap">An illustration of the problem; the screen is the live app.</p>
@@ -593,7 +593,7 @@ textarea:focus{outline:2px solid var(--amber);border-color:transparent}
         <div class="db-list" id="dblist" role="tablist" aria-label="Problems the dashboard solves"></div>
         <div class="db-card" id="dbcard" aria-live="polite"></div>
       </div>
-      <div class="db-stage"><div class="db-shot" id="dbshot"><img src="img/overview.jpg" alt="The FinDesk Overview dashboard: payments, receipts, payables, receivables, team progress, TDS and the FinDesk Agent" data-z><div class="db-spot" id="dbspot"></div></div>
+      <div class="db-stage"><div class="db-shot" id="dbshot"><img src="/case-study/img/overview.jpg" alt="The FinDesk Overview dashboard: payments, receipts, payables, receivables, team progress, TDS and the FinDesk Agent" data-z><div class="db-spot" id="dbspot"></div></div>
         <p class="db-cap">The Overview screen from the live app. Names and amounts are sample data.</p></div>
     </div>
 
@@ -608,7 +608,7 @@ textarea:focus{outline:2px solid var(--amber);border-color:transparent}
     <div class="head rv"><h2>From a checklist that records <em>that</em> something was checked, to a queue that shows <em>what’s wrong</em>.</h2>
       <p class="lead">Drag the handle. On the left, the kind of Excel checklist managers described. On the right, the review queue that replaces it.</p></div>
     <div class="ba rv" id="ba" aria-label="Before and after comparison">
-      <div class="after"><img src="img/to-approve.jpg" alt="FinDesk To Approve: the team's work as one queue, each item with the agent's check"></div>
+      <div class="after"><img src="/case-study/img/to-approve.jpg" alt="FinDesk To Approve: the team's work as one queue, each item with the agent's check"></div>
       <div class="before" id="before">
         <div class="xl" aria-hidden="true">
           <div class="rib">Checklist_Nov_v14.xlsx — Excel</div>
@@ -670,9 +670,9 @@ textarea:focus{outline:2px solid var(--amber);border-color:transparent}
       <div class="chat" id="chat" aria-live="polite"></div>
     </div>
     <div class="feat rv">
-      <figure><div class="shot" style="border-color:transparent"><img src="img/agent-chart.jpg" alt="FinDesk Agent answering with sales figures, a bar chart of the biggest invoices and a status split" data-z></div><figcaption><b>Answers you can see</b>Figure tiles, bar charts and status splits. Tap a bar or a status to ask the next question.</figcaption></figure>
-      <figure><div class="shot" style="border-color:transparent"><img src="img/dash-agent.jpg" alt="The agent inside the dashboard card, showing team progress bars" data-z></div><figcaption><b>Right on the dashboard</b>The same agent lives in the Overview card, with suggestions you can tap or ask by voice.</figcaption></figure>
-      <figure><div class="shot" style="border-color:transparent"><img src="img/row-detail.jpg" alt="Overview with Rahul's row expanded to show steps, due date and actions" data-z></div><figcaption><b>Details where you clicked</b>A team or TDS row opens right under itself, in its own shade, with the next action.</figcaption></figure>
+      <figure><div class="shot" style="border-color:transparent"><img src="/case-study/img/agent-chart.jpg" alt="FinDesk Agent answering with sales figures, a bar chart of the biggest invoices and a status split" data-z></div><figcaption><b>Answers you can see</b>Figure tiles, bar charts and status splits. Tap a bar or a status to ask the next question.</figcaption></figure>
+      <figure><div class="shot" style="border-color:transparent"><img src="/case-study/img/dash-agent.jpg" alt="The agent inside the dashboard card, showing team progress bars" data-z></div><figcaption><b>Right on the dashboard</b>The same agent lives in the Overview card, with suggestions you can tap or ask by voice.</figcaption></figure>
+      <figure><div class="shot" style="border-color:transparent"><img src="/case-study/img/row-detail.jpg" alt="Overview with Rahul's row expanded to show steps, due date and actions" data-z></div><figcaption><b>Details where you clicked</b>A team or TDS row opens right under itself, in its own shade, with the next action.</figcaption></figure>
     </div>
   </div>
 </section>
@@ -734,7 +734,7 @@ textarea:focus{outline:2px solid var(--amber);border-color:transparent}
 </section>
 </main>
 
-<footer><div class="wrap"><span>Case study by Hiba C M, UI/UX designer. Interview content is summarised and paraphrased; no direct quotes are used.</span><a href="./">← Short version</a> · <a href="classic.html">Classic version →</a></div></footer>
+<footer><div class="wrap"><span>Case study by Hiba C M, UI/UX designer. Interview content is summarised and paraphrased; no direct quotes are used.</span><a href="/case-study">← Short version</a> · <a href="/case-study/classic.html">Classic version →</a></div></footer>
 <div id="lb" hidden><img alt=""></div>
 
 <script>
@@ -922,7 +922,7 @@ function tip(){wshot.querySelector('.tip')?.remove();$$('#wkshot .hs').forEach((
 function drawW(){const w=W[wi];hi=-1;seen.add(wi);
   $$('#wksteps button').forEach((b,i)=>{b.classList.toggle('sel',i===wi);b.classList.toggle('seen',seen.has(i));b.setAttribute('aria-selected',i===wi)});
   const b=wsteps.children[wi];wsteps.scrollTo({left:b.offsetLeft-wsteps.offsetLeft-16,behavior:reduce?'auto':'smooth'});
-  wimg.src=`img/${w.img}.jpg`;wimg.alt=`${w.t} The ${w.img.replace('-',' ')} screen in FinDesk.`;
+  wimg.src=`/case-study/img/${w.img}.jpg`;wimg.alt=`${w.t} The ${w.img.replace('-',' ')} screen in FinDesk.`;
   $$('#wkshot .hs').forEach(x=>x.remove());
   w.hs.forEach((h,i)=>wshot.insertAdjacentHTML('beforeend',`<button class="hs" style="left:${h[0]}%;top:${h[1]}%" data-h="${i}" aria-label="${i+1}: ${esc(h[2])}">${i+1}</button>`));
   $('#wktext').innerHTML=`<span class="wk-when">${w.when}</span><h3>${w.t}</h3><div class="wk-pb bad"><small>The problem</small>${w.bad}</div><div class="wk-pb good"><small>What I designed</small>${w.good}</div><ol class="wk-list">${w.hs.map((h,i)=>`<li><button data-h="${i}"><span>${i+1}</span><div><b>${h[2]}</b><small>${h[3]}</small></div></button></li>`).join('')}</ol>`;
@@ -936,12 +936,12 @@ $('#wktext').addEventListener('mouseover',e=>{const b=e.target.closest('.wk-list
 wsteps.addEventListener('click',e=>{const b=e.target.closest('button');if(b){wi=+b.dataset.i;drawW()}});
 $('#wkprev').onclick=()=>{if(wi>0){wi--;drawW()}};
 $('#wknext').onclick=()=>{if(wi<W.length-1){wi++;drawW()}else document.getElementById('try').scrollIntoView({behavior:reduce?'auto':'smooth'})};
-W.forEach(w=>{const i=new Image();i.src=`img/${w.img}.jpg`});
+W.forEach(w=>{const i=new Image();i.src=`/case-study/img/${w.img}.jpg`});
 /* problem -> screens map */
 const M=[[0,['work-status','recon']],[1,['to-approve','sent-back','gst']],[2,['due','overview']],[3,['import','agent']],[4,['overview','work-status']]];
 const SN={overview:'Overview',agent:'FinDesk Agent','work-status':'Work Status','to-approve':'To Approve','sent-back':'Send back',recon:'Bank reconciliation',gst:'GST · 2B match',due:'Due dates',import:'Import data'};
 $('#pm').innerHTML=M.map(([t,sc])=>{const th=T[t],who=['P1','P2','P3','P4'].filter((_,i)=>th[2][i]);
-  return `<div class="pm-row"><div><h4>${th[0]}</h4><p>${th[1]}</p><div class="who">${who.map(x=>`<span class="chip">${x}</span>`).join('')}</div></div><div class="pm-shots">${sc.map(k=>`<button data-k="${k}"><img src="img/${k==='agent'?'agent-chart':k}.jpg" alt="${SN[k]} screen" loading="lazy"><span>${SN[k]} →</span></button>`).join('')}</div></div>`}).join('');
+  return `<div class="pm-row"><div><h4>${th[0]}</h4><p>${th[1]}</p><div class="who">${who.map(x=>`<span class="chip">${x}</span>`).join('')}</div></div><div class="pm-shots">${sc.map(k=>`<button data-k="${k}"><img src="/case-study/img/${k==='agent'?'agent-chart':k}.jpg" alt="${SN[k]} screen" loading="lazy"><span>${SN[k]} →</span></button>`).join('')}</div></div>`}).join('');
 $('#pm').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;
   if(k==='agent'){document.getElementById('act6').scrollIntoView({behavior:reduce?'auto':'smooth'});return}
   const i=W.findIndex(w=>w.img===k);if(i<0)return;wsteps.children[i].click();

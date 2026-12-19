@@ -160,7 +160,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <p class="lead rv">Bills, bank statements, GST checks and the team’s entries all end up with the finance manager, who has to review them before anything can be filed. FinDesk turns that pile into one calm place to work.</p>
     <div class="meta rv"><div><b>My role</b>Research, UX, UI, build</div><div><b>Product</b>B2B web app for finance teams</div><div><b>Methods</b>4 interviews, synthesis, HMW</div><div><b>Tools</b>Figma, Claude Code, Supabase</div></div>
     <div class="hero-shot rv">
-      <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>findesk · Overview</span></div><div class="shot" data-s="hero"><img src="img/fig/overview.jpg" alt="The FinDesk Overview dashboard: payments, receipts, payables, receivables, team progress, TDS and the FinDesk Agent" width="1440" height="1024"></div></div>
+      <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>findesk · Overview</span></div><div class="shot" data-s="hero"><img src="/case-study/img/fig/overview.jpg" alt="The FinDesk Overview dashboard: payments, receipts, payables, receivables, team progress, TDS and the FinDesk Agent" width="1440" height="1024"></div></div>
       <p class="hero-note">The FinDesk dashboard, from my Figma design. Tap the numbers to see what each part is for.</p>
     </div>
   </div>
@@ -201,10 +201,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <div class="wrap">
     <h2>FinDesk is live. Try it.</h2>
     <p style="color:#c3d1c8;max-width:560px;margin:14px auto 0">Sign up, set up an organisation, invite a team and review their work. Every screen above works in the app.</p>
-    <div class="btns"><a class="btn solid" href="/signup" target="_blank" rel="noopener">Open FinDesk ↗</a><a class="btn" href="story.html">Read the full research story →</a></div>
+    <div class="btns"><a class="btn solid" href="/signup" target="_blank" rel="noopener">Open FinDesk ↗</a><a class="btn" href="/case-study/story.html">Read the full research story →</a></div>
   </div>
 </section>
-<footer><div class="wrap"><span>Case study by Hiba C M, UI/UX designer. Interview content is summarised and paraphrased. Names and amounts in the screens are sample data.</span><a href="classic.html">Classic version →</a></div></footer>
+<footer><div class="wrap"><span>Case study by Hiba C M, UI/UX designer. Interview content is summarised and paraphrased. Names and amounts in the screens are sample data.</span><a href="/case-study/classic.html">Classic version →</a></div></footer>
 <div id="lb" hidden><img alt=""></div>
 
 <script>
@@ -273,7 +273,7 @@ $('#sols').innerHTML=S.map((s,i)=>`<section class="sol" id="s${i+1}"><div class=
 
 /* interactive screen */
 function mount(el,pins,list,img,h,alt){
-  el.innerHTML=`<img src="img/fig/${img}.jpg" alt="${alt}" width="1440" height="${h}" loading="lazy">`+pins.map((p,i)=>`<button class="pin" style="left:${p[0]}%;top:${p[1]}%" data-i="${i}" aria-label="${p[2]}">${i+1}</button>`).join('');
+  el.innerHTML=`<img src="/case-study/img/fig/${img}.jpg" alt="${alt}" width="1440" height="${h}" loading="lazy">`+pins.map((p,i)=>`<button class="pin" style="left:${p[0]}%;top:${p[1]}%" data-i="${i}" aria-label="${p[2]}">${i+1}</button>`).join('');
   if(list)list.innerHTML=pins.map((p,i)=>`<li><button data-i="${i}"><span>${i+1}</span><div><b>${p[2]}</b><small>${p[3]}</small></div></button></li>`).join('');
   let cur=-1;
   const set=i=>{cur=cur===i?-1:i;el.querySelector('.tip')?.remove();
