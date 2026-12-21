@@ -20,6 +20,7 @@ export function optionsFor(value: string, label = ''): string[] {
   if (/position|accountant|team head|accounts assistant|auditor|^manager/i.test(both) && !/·/.test(v)) return withValue(['Accountant', 'Team head', 'Accounts assistant', 'Auditor', 'CA'])
   if (/role/.test(both)) return ['All roles', 'Manager', 'Team lead', 'Accountant', 'Accounts assistant', 'Auditor']
   if (/^(alvi|meera|joel|rahul|anu|priya)/i.test(v) && /·/.test(v)) return withValue(PEOPLE)
+  if (FIRST.includes(v)) return ['Everyone', ...FIRST] // a person filter that was set from "Everyone"
   if (/^(alvi|meera|joel|rahul|anu|priya)/i.test(v)) return withValue(PEOPLE.map((p) => p.split(' · ')[0]))
   if (/everyone|anyone|prepared by/.test(both)) return v.startsWith('Prepared by') ? ['Prepared by: Anyone', ...FIRST.map((f) => `Prepared by: ${f}`)] : withValue(['Everyone', ...FIRST])
   if (/bank|hdfc|icici/.test(both)) return withValue(['All banks', 'HDFC ••4521', 'ICICI ••8830', 'SBI OD ••6617', 'Card ••1102'])
