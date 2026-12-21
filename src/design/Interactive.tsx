@@ -288,10 +288,8 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
         // Pointing at a section opens its pages under it (in the icon rail, beside it), unless it is already open.
         const flyout = subs.length > 0 && sidebar.collapsed
         const inline = subs.length > 0 && !sidebar.collapsed && here?.group !== r.label
-        const hover = inline ? {
-          onMouseEnter: () => { window.clearTimeout(flyTimer.current); flyTimer.current = window.setTimeout(() => menuHover.set(r.label), 140) },
-          onMouseLeave: () => window.clearTimeout(flyTimer.current),
-        } : flyout ? {
+        // Sections in the full sidebar open only when clicked, not when pointed at.
+        const hover = flyout ? {
           onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
             const el = e.currentTarget
             window.clearTimeout(flyTimer.current)
@@ -305,7 +303,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
             e.stopPropagation()
             window.clearTimeout(flyTimer.current)
             if (flyout) setFly(placeFly(e.currentTarget, r.label, subs))
-            else if (inline) menuHover.set(r.label)
+            else if (inline) menuHover.set(menuHover.group === r.label ? null : r.label)
           },
           onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } },
         } : click(r.label)

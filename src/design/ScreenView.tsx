@@ -194,7 +194,7 @@ export function AppScreen({ data, hook, overlay, scrollKey }: { data: ScreenData
             </div>
           </div>
           {menuFit && (
-            <div className="stage-menu" style={{ width: menuFit.w, height: stageH }} onMouseEnter={preloadSections} onMouseLeave={() => menuHover.set(null)}>
+            <div className="stage-menu" style={{ width: menuFit.w, height: stageH }} onMouseEnter={preloadSections}>
               <div style={{ position: 'relative', width: menuFit.w, height: menuFit.h }}><DNodeView node={menuFit} /></div>
             </div>
           )}
