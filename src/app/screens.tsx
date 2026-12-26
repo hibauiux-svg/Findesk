@@ -11,6 +11,8 @@ import { agentReply, fileReply } from './agent-brain'
 import type { Att } from './attach'
 import { speak, takeVoiceFlag } from './voice'
 import { dashboardBehavior } from './dashboard'
+import { kpiBehavior, reconciliationBehavior, statementBehavior, tdsBehavior } from './review'
+import { invitedTeam, teamBehavior } from './team'
 import './app.css'
 
 /** Replace a text layer's content, keeping its style (multi-style texts take one string per style run). */
@@ -114,13 +116,19 @@ export function AppPage() {
     remove: (id) => setPending((p) => p.filter((f) => f.id !== id)),
   }), [pending])
 
+  const team = useMemo(() => invitedTeam(state.invites), [state.invites])
   const behavior = useMemo(() => combine(
     topBarBehavior,
     personalBehavior(state.user?.name),
+    teamBehavior(team),
+    slug === 'overview' ? kpiBehavior() : undefined,
+    slug === 'banking-reconciliation' ? reconciliationBehavior() : undefined,
+    slug === 'banking-bank-statement' ? statementBehavior() : undefined,
+    slug === 'tax-and-compliance-tds' ? tdsBehavior() : undefined,
     slug === 'agent' ? agentBehavior(msgs, typing, ask, () => setMsgs([]), att) : undefined,
     slug === 'overview' ? dashAgentBehavior(msgs, typing, ask, () => setMsgs([]), att) : undefined,
-    slug === 'overview' ? dashboardBehavior() : undefined,
-  ), [state.user?.name, slug, msgs, typing, ask, att])
+    slug === 'overview' ? dashboardBehavior(team) : undefined,
+  ), [state.user?.name, team, slug, msgs, typing, ask, att])
 
   if (!known) return <Navigate to="/app/overview" replace />
   if (!data) return null

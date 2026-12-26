@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Annotation } from './annotate'
 import type { DNode } from './types'
+import { swapText } from './textswap'
 
 /* Panels opened from the screens: a detail panel for any row, and a form for New / Add / Record / Edit
    buttons. Everything is filled from what the screen itself shows, so nothing here is made up. */
@@ -16,9 +17,9 @@ export function Sheet({ side, title, sub, onClose, children, foot }: {
   }, [onClose])
   return createPortal(
     <div className="s-scrim" onMouseDown={onClose}>
-      <div className={side ? 's-panel side' : 's-panel'} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()}>
+      <div className={side ? 's-panel side' : 's-panel'} role="dialog" aria-modal="true" aria-label={swapText(title)} onMouseDown={(e) => e.stopPropagation()}>
         <div className="s-head">
-          <div><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
+          <div><h2>{swapText(title)}</h2>{sub && <p>{swapText(sub)}</p>}</div>
           <button className="s-x" aria-label="Close" onClick={onClose}>
             <svg viewBox="0 0 20 20" width="18" height="18"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
           </button>
@@ -89,10 +90,10 @@ export function DetailSheet({ title, sub, pairs, actions, onClose }: {
 }) {
   return (
     <Sheet side title={title} sub={sub} onClose={onClose}
-      foot={actions.map((a) => <button key={a.label} className={a.primary ? 's-btn primary' : a.danger ? 's-btn danger' : 's-btn'} onClick={a.onClick}>{a.label}</button>)}>
+      foot={actions.map((a) => <button key={a.label} className={a.primary ? 's-btn primary' : a.danger ? 's-btn danger' : 's-btn'} onClick={a.onClick}>{swapText(a.label)}</button>)}>
       <dl className="s-dl">
         {pairs.map(([k, v], i) => (
-          <div key={i} className={k ? '' : 'nolabel'}>{k && <dt>{k}</dt>}<dd>{v}</dd></div>
+          <div key={i} className={k ? '' : 'nolabel'}>{k && <dt>{k}</dt>}<dd>{swapText(v)}</dd></div>
         ))}
       </dl>
     </Sheet>

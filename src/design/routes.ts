@@ -2,17 +2,20 @@ import index from './data/index.json'
 
 /* App screens from the design and how the sidebar, search and buttons reach them. */
 
-export interface ScreenInfo { slug: string; title: string; group: string; sub: string; h: number }
+export interface ScreenInfo { slug: string; title: string; group: string; sub: string; h: number; hidden?: boolean }
+
+/** Screens reached from a button on another screen, not listed in the sidebar. */
+const HIDDEN = new Set(['banking-bank-statement'])
 
 export const SCREENS: ScreenInfo[] = (index as { slug: string; name: string; h: number }[])
   .filter((s) => s.name.startsWith('Manager — '))
   .map((s) => {
     const rest = s.name.replace('Manager — ', '')
     const [group, sub = ''] = rest.split(' · ')
-    return { slug: s.slug, title: sub || group, group, sub, h: s.h }
+    return { slug: s.slug, title: sub || group, group, sub, h: s.h, hidden: HIDDEN.has(s.slug) || undefined }
   })
 
-const bySub = new Map(SCREENS.filter((s) => s.sub).map((s) => [s.sub, s.slug]))
+const bySub = new Map(SCREENS.filter((s) => s.sub && !s.hidden).map((s) => [s.sub, s.slug]))
 const byGroup = new Map<string, string>()
 for (const s of SCREENS) if (!byGroup.has(s.group)) byGroup.set(s.group, s.slug)
 
@@ -32,7 +35,10 @@ const LABEL_ROUTES: [RegExp, string][] = [
   [/filing history/i, 'tax-and-compliance-filing-history'],
   [/see all bills|^see all bills/i, 'accounting-purchases'],
   [/manage plan|connect app|change photo/i, 'settings'],
+  [/^view statement$|^bank statement/i, 'banking-bank-statement'],
   [/open in matching view|reconcil/i, 'banking-reconciliation'],
+  [/^see (who|all) (owes|customers)|^receivables$/i, 'reports-receivables'],
+  [/^see (all )?(vendors|bills to pay)|^payables$/i, 'reports-payables'],
   [/work status|view all$/i, 'review-work-status'],
   [/due dates|review gstr-9/i, 'tax-and-compliance-due-dates'],
   [/^details$/i, 'banking-bank-accounts'],
@@ -68,7 +74,8 @@ const KEYWORDS: Record<string, string> = {
   'accounting-general-ledger': 'ledger statement transactions',
   'banking-bank-accounts': 'bank hdfc icici sbi',
   'banking-bank-transactions': 'statement bank feed',
-  'banking-reconciliation': 'brs reconcile',
+  'banking-reconciliation': 'brs reconcile closing balance',
+  'banking-bank-statement': 'bank statement uploaded pdf',
   'documents-bills-and-invoices': 'documents files invoices',
   'documents-receipts-and-vouchers': 'vouchers receipts',
   'documents-import-data': 'tally zoho excel csv import',

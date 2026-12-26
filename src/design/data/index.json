@@ -189,11 +189,18 @@
   "h": 1430
  },
  {
-  "id": "1123:18514",
+  "id": "1225:5022",
   "name": "Manager \u2014 Banking \u00b7 Reconciliation",
   "slug": "banking-reconciliation",
   "w": 1440,
-  "h": 1184
+  "h": 1322
+ },
+ {
+  "id": "1225:6450",
+  "name": "Manager \u2014 Banking \u00b7 Bank Statement",
+  "slug": "banking-bank-statement",
+  "w": 1440,
+  "h": 1322
  },
  {
   "id": "1123:18944",
@@ -231,11 +238,11 @@
   "h": 1125
  },
  {
-  "id": "1123:21212",
+  "id": "1225:5520",
   "name": "Manager \u2014 Tax & Compliance \u00b7 TDS",
   "slug": "tax-and-compliance-tds",
   "w": 1440,
-  "h": 1160
+  "h": 1417
  },
  {
   "id": "1123:21692",
@@ -273,11 +280,11 @@
   "h": 1365
  },
  {
-  "id": "1123:23718",
+  "id": "1225:6053",
   "name": "Manager \u2014 Reports \u00b7 Cash Flow",
   "slug": "reports-cash-flow",
   "w": 1440,
-  "h": 1113
+  "h": 1354
  },
  {
   "id": "1123:24076",

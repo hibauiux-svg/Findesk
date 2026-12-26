@@ -156,6 +156,10 @@ function railMenu(menu: DNode): DNode {
   }
 }
 
+const isOverlay = (c: DNode) => c.n === 'Scrim' || /^Drawer\b/.test(c.n)
+/** Height the drawer's content needs (the design frame is as tall as the whole screen). */
+const drawerH = (c: DNode) => Math.max(...(c.k ?? []).filter((k) => !k.hid).map((k) => k.y + k.h), 0) + (c.L?.p[2] ?? 24)
+
 export function AppScreen({ data, hook, overlay, scrollKey }: { data: ScreenData; hook?: Hook; overlay?: ReactNode; scrollKey?: string }) {
   const vp = useViewport()
   const root = data.tree
@@ -175,9 +179,11 @@ export function AppScreen({ data, hook, overlay, scrollKey }: { data: ScreenData
   const dw = Math.round(W - 1440) + freed
   // Everything beside the sidebar is laid out again for the window's width (see reflow.ts).
   const content = useMemo(() => {
-    const kids = root.k?.filter((c) => c !== menu && c !== top) ?? []
+    const kids = root.k?.filter((c) => c !== menu && c !== top && !isOverlay(c)) ?? []
     return spread(kids.map((c) => shiftX(c, -mw)), 1440 - mw, dw).map((c) => shiftX(c, mw - freed))
   }, [root, menu, top, dw, mw, freed])
+  // A drawer drawn in the design (a Scrim and a "Drawer …" frame) sits over everything, pinned to the window.
+  const overlays = useMemo(() => root.k?.filter(isOverlay) ?? [], [root])
   const topFit = useMemo(() => (top ? shiftX(grow(top, dw), -freed) : null), [top, dw, freed])
   const menuFit = useMemo(() => {
     if (!menu) return null
@@ -199,6 +205,13 @@ export function AppScreen({ data, hook, overlay, scrollKey }: { data: ScreenData
             </div>
           )}
           {topFit && <DNodeView node={topFit} />}
+          {overlays.map((c) => c.n === 'Scrim'
+            ? <DNodeView key={c.i} node={{ ...c, x: 0, y: 0, w: W, h: stageH }} />
+            : (
+              <div key={c.i} className="stage-drawer" style={{ position: 'absolute', top: 0, left: W - c.w, width: c.w, height: stageH, overflowY: 'auto' }}>
+                <div style={{ position: 'relative', width: c.w, height: Math.max(drawerH(c), stageH) }}><DNodeView node={{ ...c, x: 0, y: 0, h: Math.max(drawerH(c), stageH) }} /></div>
+              </div>
+            ))}
           {overlay}
         </div>
       </div>

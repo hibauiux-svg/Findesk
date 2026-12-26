@@ -5,6 +5,7 @@ import type { DNode } from '../design/types'
 import { FormSheet, NoteSheet, formFor } from '../design/sheets'
 import { appPath } from '../design/routes'
 import { setText } from './screens'
+import type { Member as Invited } from './team'
 
 /* Dashboard: Team progress and TDS rows open their details right under the row, and the month picker
    in Team progress switches the whole card to that month. */
@@ -104,7 +105,7 @@ function Expand({ ui, children }: { ui: UI; children: ReactNode }) {
   )
 }
 
-export function dashboardBehavior(): Behavior {
+export function dashboardBehavior(team: Invited[] = []): Behavior {
   const shut = (ui: UI) => { ui.close(); ui.setValue(OPEN, '') }
   const month = (ui: UI) => {
     const m = ui.text(MONTH_ID).trim().split(' ')[0]
@@ -250,6 +251,18 @@ export function dashboardBehavior(): Behavior {
   }
 
   function base(n: DNode, ui: UI): Override | undefined {
+      // The invited team replaces the demo team: one row per person, with the position they were invited as.
+      if (team.length) {
+        const at = TEAM_ROWS.indexOf(n.i)
+        if (at >= team.length) return { patch: { hid: 1 } }
+        const row = rowOf(n.i, ui, TEAM_ROWS)
+        if (row && row !== n.i && n.tx) {
+          const p = team[TEAM_ROWS.indexOf(row)]?.position
+          const r = ui.ann.byId.get(row)!
+          const second = (function first(x: DNode): DNode[] { return x.hid ? [] : x.tx ? [x] : (x.k ?? []).flatMap(first) })(r)[1]
+          if (p && second?.i === n.i) return fit(n, p)
+        }
+      }
       if (TEAM_ROWS.includes(n.i) || TDS_ROWS.includes(n.i)) {
         if (ui.value(OPEN) === n.i) {
           const team = TEAM_ROWS.includes(n.i)

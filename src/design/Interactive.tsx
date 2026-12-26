@@ -7,6 +7,7 @@ import { AppScreen, FitScreen, menuHover, sidebar } from './ScreenView'
 import { optionsFor } from './options'
 import { COUNT, CUSTOM_RANGES, isPeriodTabs, mapSegments, notFuture, scaleText, selectPeriod, switchPeriod, tabPeriod, type Period } from './period'
 import { DetailSheet, FormSheet, NoteSheet, formFor, rowPairs } from './sheets'
+import { swapText } from './textswap'
 import { SCREENS, appPath, routeForLabel, searchScreens, slugForNav } from './routes'
 import type { DNode, ScreenData } from './types'
 
@@ -48,6 +49,8 @@ export interface Behavior {
   overlay?: (ui: UI) => ReactNode
   /** Treat this input's sample text as a hint rather than a filled-in value. */
   placeholder?: (n: DNode) => boolean
+  /** Files picked with an Upload button; return true when handled. */
+  onFiles?: (files: File[], ui: UI) => boolean | void
 }
 
 const solidFill = (c: string): DNode['f'] => [{ t: 'S', a: 1, c }]
@@ -110,7 +113,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
     tab: (g) => tabs[g] ?? (role(g) as Extract<Role, { kind: 'tabs' }> | undefined)?.selected ?? 0,
     toast: (msg) => {
       window.clearTimeout(toastTimer.current)
-      setToastMsg({ msg, key: Date.now() })
+      setToastMsg({ msg: swapText(msg), key: Date.now() })
       toastTimer.current = window.setTimeout(() => setToastMsg(null), 2600)
     },
     nav: (p) => navigate(p),
@@ -283,7 +286,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
     })
     switch (r.kind) {
       case 'nav': {
-        const subs = r.sub ? [] : SCREENS.filter((x) => x.group === r.label && x.sub)
+        const subs = r.sub ? [] : SCREENS.filter((x) => x.group === r.label && x.sub && !x.hidden)
         const here = SCREENS.find((x) => window.location.pathname === appPath(x.slug))
         // Pointing at a section opens its pages under it (in the icon rail, beside it), unless it is already open.
         const flyout = subs.length > 0 && sidebar.collapsed
@@ -421,7 +424,7 @@ export function InteractiveScreen({ data, kind, behavior, title, scrollKey }: {
     <>
       <input ref={fileInput} type="file" hidden multiple onChange={(e) => {
         const files = [...(e.target.files ?? [])]
-        if (files.length) ui.toast(files.length === 1 ? `“${files[0].name}” uploaded` : `${files.length} files uploaded`)
+        if (files.length && !behavior?.onFiles?.(files, ui)) ui.toast(files.length === 1 ? `“${files[0].name}” uploaded` : `${files.length} files uploaded`)
         e.target.value = ''
       }} />
       {behavior?.overlay?.(ui)}
@@ -980,6 +983,7 @@ export function combine(...bs: (Behavior | undefined)[]): Behavior {
     onEnter: (id, v, ui) => list.some((b) => b.onEnter?.(id, v, ui)),
     placeholder: (n) => list.some((b) => b.placeholder?.(n)),
     onInput: (id, v, el, ui) => list.forEach((b) => b.onInput?.(id, v, el, ui)),
+    onFiles: (files, ui) => list.some((b) => b.onFiles?.(files, ui)),
     overlay: (ui) => <>{list.map((b, i) => <span key={i}>{b.overlay?.(ui)}</span>)}</>,
   }
 }

@@ -202,3 +202,17 @@
 .agent-chat.dark .att-card { background: #f4efe3; }
 .agent-msg.you .agent-bubble:has(> .att-cards:only-child) { padding: 8px; }
 @keyframes att-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* TDS not deducted panel */
+.tds-sum { display: grid; gap: 2px; padding: 14px 16px; border-radius: 12px; background: #fdf1ee; border: 1px solid #f3d3c9; margin-bottom: 16px; }
+.tds-sum span { font: 500 13px Inter, sans-serif; color: #8a3a26; }
+.tds-sum b { font: 700 22px/28px Inter, sans-serif; color: #b2361b; }
+.tds-sum small { font: 400 12px Inter, sans-serif; color: #8a3a26; }
+.tds-item { border: 1px solid #efe8da; border-radius: 12px; padding: 14px 16px 12px; margin-bottom: 12px; background: #fffdf8; }
+.tds-item.on { border-color: #e9a28f; box-shadow: 0 0 0 3px rgba(233, 162, 143, .2); }
+.tds-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.tds-top b { font: 600 15px Inter, sans-serif; color: #1d2b24; }
+.tds-amt { font: 600 13px Inter, sans-serif; color: #b2361b; background: #fdf1ee; padding: 3px 8px; border-radius: 999px; }
+.tds-item .s-dl > div { grid-template-columns: 120px 1fr; padding: 8px 0; }
+.tds-act { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.tds-note { font: 400 12px/18px Inter, sans-serif; color: #6a7b72; margin: 6px 0 0; }
