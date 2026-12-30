@@ -28,6 +28,9 @@ const isHugRow = (n: N) => !!n.L && ((n.L.m === 'H' && n.L.ps === 'AUTO') || (n.
 /** An item placed in the middle of its parent stays in the middle. */
 const centred = (c: N, W: number) => c.w < W * 0.8 && c.x > TIGHT_GAP && Math.abs(c.x + c.w / 2 - W / 2) <= 2
 const painted = (n: N) => !!(n.f?.length || n.s?.length)
+/** A table cell that holds only text (one line, or a value with a caption under it). */
+const isTextCell = (n: N): boolean => !!n.tx || (!!n.k?.length && !painted(n) && n.k.every((c) => c.hid || isTextCell(c as N)))
+const textCount = (n: N): number => (n.tx ? 1 : (n.k ?? []).reduce((s, c) => s + textCount(c as N), 0))
 const isAutoWidthText = (n: N) => !!n.tx && n.tx.ar === 'WIDTH_AND_HEIGHT'
 /** Text the design breaks over several lines keeps its width, so it breaks on the same lines as in Figma
     (a wider box would fit it on fewer lines and leave an empty line below it). */
@@ -177,15 +180,17 @@ function spreadItems(kids: N[], W: number, dw: number): N[] {
   for (const c of [...vis].reverse()) {
     if (edge - (c.x + c.w) <= TIGHT_GAP) { shift.set(c, dw); edge = Math.min(edge, c.x) }
   }
-  let prevEnd = -Infinity, prevShift = 0
+  let prevEnd = -Infinity, prevShift = 0, prev: N | undefined
   for (const c of vis) {
     if (centred(c, W)) shift.set(c, dw / 2)
     if (!shift.has(c)) {
       if (c.x <= TIGHT_GAP && prevEnd === -Infinity) shift.set(c, 0)
-      else if (c.x - prevEnd <= TIGHT_GAP) shift.set(c, prevShift)
+      // table cells never move as one: two cells of plain text, or a value with its caption and whatever
+      // follows it, each keep to their own column, even when a long value in one row leaves only a small gap
+      else if (c.x - prevEnd <= TIGHT_GAP && !(prev && isTextCell(prev) && (isTextCell(c) || textCount(prev) >= 2))) shift.set(c, prevShift)
       else shift.set(c, (dw * c.x) / W)
     }
-    if (c.x + c.w >= prevEnd) { prevEnd = c.x + c.w; prevShift = shift.get(c)! }
+    if (c.x + c.w >= prevEnd) { prevEnd = c.x + c.w; prevShift = shift.get(c)!; prev = c }
   }
   return kids.map((c) => (c.hid ? c : full(c) ? grow(c, dw) : shiftX(c, shift.get(c) ?? 0)))
 }
