@@ -27,6 +27,15 @@ const isHugRow = (n: N) => !!n.L && ((n.L.m === 'H' && n.L.ps === 'AUTO') || (n.
 const centred = (c: N, W: number) => c.w < W * 0.8 && c.x > TIGHT_GAP && Math.abs(c.x + c.w / 2 - W / 2) <= 2
 const painted = (n: N) => !!(n.f?.length || n.s?.length)
 const isAutoWidthText = (n: N) => !!n.tx && n.tx.ar === 'WIDTH_AND_HEIGHT'
+/** Text the design breaks over several lines keeps its width, so it breaks on the same lines as in Figma
+    (a wider box would fit it on fewer lines and leave an empty line below it). */
+const isWrapped = (n: N) => {
+  if (!n.tx || n.tx.ar === 'WIDTH_AND_HEIGHT') return false
+  const s = n.tx.seg[0]
+  if (!s) return false
+  const lh = s.lh ?? (s.lhp ? (s.lhp / 100) * s.z : 1.21 * s.z)
+  return n.h > lh * 1.5
+}
 
 /** Whether a child should grow when its parent grows (otherwise it keeps its width and only moves). */
 function isBlock(n: N, parentW: number): boolean {
@@ -50,6 +59,7 @@ export function shiftX(n: N, dx: number): N {
 /** Returns the node `dw` wider, with its children laid out for the new width. */
 export function grow(n: N, dw: number): N {
   if (dw < 0.5) return n
+  if (isWrapped(n)) return n.tx!.al === 'CENTER' ? shiftX(n, dw / 2) : n.tx!.al === 'RIGHT' ? shiftX(n, dw) : n
   const out: N = { ...n, w: n.w + dw }
   if (n.svg) return { ...out, sx: 1, svg: n.svg.rb ? { ...n.svg, rb: [n.svg.rb[0], n.svg.rb[1], n.svg.rb[2] + dw, n.svg.rb[3]] } : n.svg }
   if (n.tx || !n.k?.length || n.t === 'GROUP' || n.t === 'BOOLEAN_OPERATION') return out
