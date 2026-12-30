@@ -6,8 +6,8 @@ import { SCREENS } from './routes'
 import './design.css'
 
 /* Loads one exported screen (lazily) and shows it scaled to the window.
-   App screens: the 1440x1024 design scaled to fit the window; the sidebar and top bar stay fixed and
-   only screens taller than 1024 scroll. Onboarding screens: the whole 1440x1024 frame fits the window. */
+   App screens: the 1440px design at its own size (scaled down only in narrower windows); the sidebar and
+   top bar stay fixed and the page scrolls. Onboarding screens: the frame at its own size, centred. */
 
 const loaders = import.meta.glob<ScreenData>('./data/screens/*.json', { import: 'default' })
 const cache: Record<string, ScreenData> = {}
@@ -163,9 +163,9 @@ const drawerH = (c: DNode) => Math.max(...(c.k ?? []).filter((k) => !k.hid).map(
 export function AppScreen({ data, hook, overlay, scrollKey }: { data: ScreenData; hook?: Hook; overlay?: ReactNode; scrollKey?: string }) {
   const vp = useViewport()
   const root = data.tree
-  // One scale for every app screen: the design's 1024px height fits the window, so the dashboard never
-  // scrolls, and the layout widens to fill the window's width. Taller screens scroll at the same scale.
-  const s = Math.min(vp.w / 1440, vp.h / 1024)
+  // Screens show at the design's own size (1:1), so text is as readable as in Figma. Only a window narrower
+  // than the 1440px design scales down; wider windows widen the layout. Anything taller than the window scrolls.
+  const s = Math.min(1, vp.w / 1440)
   const W = Math.max(1440, vp.w / s)
   const stageH = vp.h / s
   const rail = useSidebarCollapsed()
@@ -222,13 +222,16 @@ export function AppScreen({ data, hook, overlay, scrollKey }: { data: ScreenData
 export function FitScreen({ data, hook, overlay }: { data: ScreenData; hook?: Hook; overlay?: ReactNode }) {
   const vp = useViewport()
   const root = data.tree
-  const s = Math.min(vp.w / root.w, vp.h / root.h)
+  // Design size (1:1) like the app screens; narrower windows scale down, shorter ones scroll.
+  const s = Math.min(1, vp.w / root.w)
+  const h = root.h * s
   return (
     <RenderProvider value={{ svgs: data.svgs, hook }}>
-      <div className="stage-outer" style={{ background: rootBg(root) }}>
+      <div className="stage-outer" style={{ background: rootBg(root), overflowY: h > vp.h ? 'auto' : 'hidden' }}>
+        <div style={{ height: Math.max(h, vp.h) }} />
         <div
           className="stage"
-          style={{ width: root.w, height: root.h, transform: `scale(${s})`, left: (vp.w - root.w * s) / 2, top: (vp.h - root.h * s) / 2 }}
+          style={{ width: root.w, height: root.h, transform: `scale(${s})`, left: (vp.w - root.w * s) / 2, top: Math.max(0, (vp.h - h) / 2) }}
         >
           <DNodeView node={root} root />
           {overlay}
