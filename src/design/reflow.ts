@@ -14,6 +14,8 @@ import type { DNode } from './types'
 
 type N = DNode & {
   sh?: string; sv?: string; st?: 1; gr?: number
+  /** a chart legend row: spans the full width and its text grows to fill it (see fitLegend) */
+  fit?: 1
   L?: { m: string; g: number; p: number[]; pa?: string; ca?: string; ps?: string; cs?: string }
   /** set on SVG layers that should stretch instead of keeping their aspect ratio */
   sx?: 1
@@ -59,6 +61,7 @@ export function shiftX(n: N, dx: number): N {
 /** Returns the node `dw` wider, with its children laid out for the new width. */
 export function grow(n: N, dw: number): N {
   if (dw < 0.5) return n
+  if (n.fit) return fitLegend(n, dw)
   if (isWrapped(n)) return n.tx!.al === 'CENTER' ? shiftX(n, dw / 2) : n.tx!.al === 'RIGHT' ? shiftX(n, dw) : n
   const out: N = { ...n, w: n.w + dw }
   if (n.svg) return { ...out, sx: 1, svg: n.svg.rb ? { ...n.svg, rb: [n.svg.rb[0], n.svg.rb[1], n.svg.rb[2] + dw, n.svg.rb[3]] } : n.svg }
@@ -116,6 +119,7 @@ function growColumn(n: N, dw: number): N[] {
   return (n.k as N[]).map((c) => {
     if (c.hid) return c
     if (c.ab) return spread([c], n.w, dw)[0]
+    if (c.fit) return grow(c, dw)
     if (c.sh === 'F' || c.st || (c.w >= inner * 0.95 && !isHugRow(c))) return grow(c, dw)
     return shiftX(c, L.ca === 'CENTER' ? dw / 2 : L.ca === 'MAX' ? dw : 0)
   })
@@ -184,4 +188,39 @@ function spreadItems(kids: N[], W: number, dw: number): N[] {
     if (c.x + c.w >= prevEnd) { prevEnd = c.x + c.w; prevShift = shift.get(c)! }
   }
   return kids.map((c) => (c.hid ? c : full(c) ? grow(c, dw) : shiftX(c, shift.get(c) ?? 0)))
+}
+
+const LEGEND_MAX = 16 // px: the largest legend text, a step above the cards' "vs last month"
+const LEGEND_GAP = 24 // px kept free between the legend items
+
+/** A legend row (dot + label items) in a card that got wider: the first item stays at the left padding, the last
+    ends at the right padding, and the labels grow as far as the extra width allows (never past LEGEND_MAX). */
+function fitLegend(n: N, dw: number): N {
+  const items = (n.k as N[]).filter((c) => !c.hid)
+  const texts = items.map((g) => (g.k as N[] | undefined)?.find((k) => k.tx))
+  if (items.length < 2 || texts.some((t) => !t)) return { ...n, w: n.w + dw }
+  const W = n.w + dw
+  const z0 = texts[0]!.tx!.seg[0].z
+  const textW = texts.reduce((s, t) => s + t!.w, 0)
+  const itemW = items.reduce((s, g) => s + g.w, 0)
+  const room = (W - LEGEND_GAP * (items.length - 1) - (itemW - textW)) / textW
+  const z = Math.max(z0, Math.min(LEGEND_MAX, Math.floor(z0 * room * 2) / 2))
+  const k = z / z0
+  const scaled = items.map((g) => {
+    let gw = g.w
+    const kids = (g.k as N[]).map((c) => {
+      if (!c.tx) return c
+      const w = c.w * k, h = c.h * k
+      gw += w - c.w
+      return { ...c, w, h, tx: { ...c.tx, seg: c.tx.seg.map((sg) => ({ ...sg, z: sg.z * k, lh: sg.lh ? sg.lh * k : sg.lh })) } }
+    })
+    const gh = Math.max(...kids.map((c) => c.h))
+    return { ...g, w: gw, h: gh, k: kids.map((c) => ({ ...c, y: (gh - c.h) / 2 })) } as N
+  })
+  const h = Math.max(...scaled.map((g) => g.h))
+  const last = scaled.length - 1
+  return {
+    ...n, w: W, h, y: n.y - (h - n.h) / 2,
+    k: scaled.map((g, i) => ({ ...g, x: i === 0 ? 0 : i === last ? W - g.w : g.x, y: (h - g.h) / 2 })),
+  }
 }
