@@ -55,14 +55,25 @@ function fitAgent(data: ScreenData): ScreenData {
   const cut = data.tree.h - 1024
   const spacer = (n: DNode): DNode | undefined => n.n === 'Spacer' ? n : n.k?.map(spacer).find(Boolean)
   const sp = spacer(data.tree)
-  if (cut <= 0 || !sp || sp.h < cut) return data
-  // Shrinks the spacer and the frames holding it; what follows it in a column moves up, and full-height
-  // panels beside it (the chat history) shrink with it.
+  if (cut <= 0 || !sp) return data
+  // The Agent page always fits the window (it never scrolls): the spacer above the input gives up its height,
+  // and if that is not enough it goes away with its gap and the canvas's top and bottom padding shrink evenly.
+  // What follows in a column moves up, and full-height panels beside it (the chat history) shrink with it.
   const walk = (n: DNode): DNode => {
     const holds = n.k?.find((c) => spacer(c) === sp)
     if (!holds) return n
+    if (holds === sp) {
+      const gap = n.L?.m === 'V' ? n.L.g : 0
+      if (sp.h >= cut) {
+        return { ...n, h: n.h - cut, k: n.k!.map((c) => c === sp ? { ...c, h: c.h - cut } : c.y > sp.y ? { ...c, y: c.y - cut } : c) }
+      }
+      const pad = (cut - sp.h - gap) / 2
+      return {
+        ...n, h: n.h - cut,
+        k: n.k!.map((c) => c === sp ? { ...c, h: 0, hid: 1 as const } : { ...c, y: c.y - pad - (c.y > sp.y ? sp.h + gap : 0) }),
+      }
+    }
     const k = n.k!.map((c) => {
-      if (c === sp) return { ...c, h: c.h - cut }
       if (c === holds) return walk(c)
       if (n.L?.m === 'V' && c.y > holds.y) return { ...c, y: c.y - cut }
       if (n.L?.m === 'H' && c.h >= n.h - 1) return { ...c, h: c.h - cut }
