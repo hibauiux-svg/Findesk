@@ -216,3 +216,13 @@
 .tds-item .s-dl > div { grid-template-columns: 120px 1fr; padding: 8px 0; }
 .tds-act { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .tds-note { font: 400 12px/18px Inter, sans-serif; color: #6a7b72; margin: 6px 0 0; }
+
+/* Dashboard TDS card: next deposit, shown when the team card is short */
+.dd-remind { position: absolute; left: 20px; right: 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 16px; border-radius: 12px; background: #f7f2e8; border: 1px solid #efe8da; font-family: Inter, sans-serif; box-sizing: border-box; }
+.dd-remind div { display: grid; gap: 2px; }
+.dd-remind b { font: 600 13px Inter, sans-serif; color: #1d2b24; }
+.dd-remind span { font: 400 12px Inter, sans-serif; color: #6a7b72; }
+.dd-remind button { cursor: pointer;  font: 600 13px Inter, sans-serif; color: #1e4634; padding: 7px 12px; border: 1px solid #dcd3c1; border-radius: 9px; background: #fffdf8; white-space: nowrap; }
+.dd-remind button:hover { background: #f3eee4; }
+.dd-remind.one div { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.dd-remind.one span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

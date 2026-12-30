@@ -14,6 +14,11 @@ const MONTH_ID = '1123:9142'
 const MONTH_FIELD = '1123:9140'
 const TEAM_ROWS = ['1123:9152', '1123:9176', '1123:9200', '1123:9226', '1123:9254']
 const TDS_ROWS = ['1123:8963', '1123:8987', '1123:9018', '1123:9043']
+const TEAM_CARD = '1123:9125'
+const TDS_CARD = '1123:8948'
+const TEAM_ROW_H = 65
+const TDS_ROW_H = 48
+const TDS_ROW_MAX = 64
 const HEAD_RING = '1123:9128'
 const HEAD_SUB = '1123:9134'
 
@@ -59,6 +64,16 @@ function Ring({ size, pct }: { size: number; pct: number }) {
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f1ece1" strokeWidth={sw} />
       {pct > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={sw} strokeDasharray={`${(c * pct) / 100} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
     </svg>
+  )
+}
+
+/** Fills the TDS card's spare space with the next deposit, taken from the card's own first row. */
+function TdsReminder({ top, h, onOpen }: { top: number; h: number; onOpen: () => void }) {
+  return (
+    <div className={h < 60 ? 'dd-remind one' : 'dd-remind'} style={{ top, height: Math.min(h, 72) }} onClick={(e) => e.stopPropagation()}>
+      <div><b>Next: December TDS · ₹48,600</b><span>18 deductions so far · deposit by 7 Jan to avoid 1.5% interest a month</span></div>
+      <button onClick={onOpen}>Open TDS</button>
+    </div>
   )
 }
 
@@ -228,15 +243,23 @@ export function dashboardBehavior(team: Invited[] = []): Behavior {
     })), { width: 200 })
   }
 
+  /* With fewer invited people than the demo's five, Team progress shrinks to its rows and the TDS card
+     below moves up into the space: its rows get roomier, and a reminder fills any space still left, so
+     the left column still ends level with the agent panel. */
+  const cut = team.length && team.length < TEAM_ROWS.length ? (TEAM_ROWS.length - team.length) * TEAM_ROW_H : 0
+  const tdsRowH = Math.min(TDS_ROW_MAX, TDS_ROW_H + cut / TDS_ROWS.length)
+  const spare = cut - (tdsRowH - TDS_ROW_H) * TDS_ROWS.length
   return {
     patch(n, ui): Override | undefined {
       const lay = layoutFor(ui)
-      const own = base(n, ui)
+      const own = sized(n, base(n, ui), ui)
       if (!lay) return own
       const dy = lay.shift.get(n.i)
       const dh = lay.grow.has(n.i) ? lay.h : 0
       if (!dy && !dh) return own
-      return { ...own, patch: { ...own?.patch, ...(dy ? { y: n.y + dy } : {}), ...(dh ? { h: n.h + dh } : {}) } }
+      const y = own?.patch?.y ?? n.y
+      const h = own?.patch?.h ?? n.h
+      return { ...own, patch: { ...own?.patch, ...(dy ? { y: y + dy } : {}), ...(dh ? { h: h + dh } : {}) } }
     },
     onAction(a, ui) {
       // "View all" on the TDS card opens the TDS screen
@@ -250,12 +273,26 @@ export function dashboardBehavior(team: Invited[] = []): Behavior {
     },
   }
 
+  function sized(n: DNode, own: Override | undefined, ui: UI): Override | undefined {
+    if (!cut) return own
+    const add = (p: Partial<DNode>, extra?: Override['extra']): Override => ({ ...own, patch: { ...own?.patch, ...p }, ...(extra ? { extra: <>{own?.extra}{extra}</> } : {}) })
+    if (n.i === TEAM_CARD) return add({ h: n.h - cut })
+    if (n.i === TDS_CARD) return add({ y: n.y - cut, h: n.h + cut }, spare >= 56 && !TDS_ROWS.includes(ui.value(OPEN)) ? <TdsReminder top={n.h + cut - spare + 4} h={spare - 24} onOpen={() => ui.nav(appPath('tax-and-compliance-tds'))} /> : undefined)
+    const at = TDS_ROWS.indexOf(n.i)
+    if (at >= 0) {
+      const pad = (tdsRowH - n.h) / 2
+      return { ...own, patch: { ...own?.patch, y: n.y + at * (tdsRowH - n.h), h: tdsRowH, k: n.k?.map((c) => ({ ...c, y: c.y + pad })) } }
+    }
+    return own
+  }
   function base(n: DNode, ui: UI): Override | undefined {
       // The invited team replaces the demo team: one row per person, with the position they were invited as.
       if (team.length) {
         const at = TEAM_ROWS.indexOf(n.i)
         if (at >= team.length) return { patch: { hid: 1 } }
         const row = rowOf(n.i, ui, TEAM_ROWS)
+        // The name column clips; widen it so positions like "Accounts assistant" fit.
+        if (row && n.n === 'Name' && n.cl && !n.tx) return { patch: { w: Math.max(n.w, 150) } }
         if (row && row !== n.i && n.tx) {
           const p = team[TEAM_ROWS.indexOf(row)]?.position
           const r = ui.ann.byId.get(row)!
@@ -268,7 +305,7 @@ export function dashboardBehavior(team: Invited[] = []): Behavior {
           const team = TEAM_ROWS.includes(n.i)
           return {
             className: 'd-row d-click d-row-on', props: { 'aria-expanded': true }, patch: { cl: undefined },
-            extra: <div className="dd-slot" style={{ top: n.h }}><Expand ui={ui}>{team ? <TeamDetail id={n.i} ui={ui} /> : <TdsDetail id={n.i} ui={ui} />}</Expand></div>,
+            extra: <div className="dd-slot" style={{ top: cut && TDS_ROWS.includes(n.i) ? tdsRowH : n.h }}><Expand ui={ui}>{team ? <TeamDetail id={n.i} ui={ui} /> : <TdsDetail id={n.i} ui={ui} />}</Expand></div>,
           }
         }
         return { props: { 'aria-expanded': false } }
